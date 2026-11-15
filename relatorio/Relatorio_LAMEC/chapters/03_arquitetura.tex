@@ -484,9 +484,23 @@ Em vez de uma aplicação nativa, a interface do telemóvel é uma página web e
 
 O Safari do iPhone não suporta Web Bluetooth, por isso a página é aberta na Bluefy, um navegador gratuito para iOS e iPadOS que implementa esta interface e permite a uma página web comunicar diretamente com dispositivos \gls{ble} \cite{bluefy}. A Bluefy só permite o acesso ao Bluetooth a páginas servidas por HTTPS. Assim, evita-se desenvolver e instalar uma aplicação própria, e qualquer alteração à interface fica disponível apenas recarregando a página.
 
-A página permite ligar e desligar o Bluetooth, ativar os sensores, escolher o modo (seguir, nivelar ou parar), definir a posição atual do telemóvel como zero e pedir a calibração da \gls{imu}. Tem ainda opções para inverter ou trocar os eixos, ajustar a escala e limitar o ângulo enviado (entre \ang{5} e \ang{20}). Um gráfico mostra a inclinação do telemóvel e a da plataforma, recebida por telemetria, e um campo de texto permite enviar comandos manualmente nos ensaios. No modo de seguimento, a página envia a referência de \textit{roll} e \textit{pitch} a cada \SI{66}{\milli\second}, cerca de \SI{15}{\hertz}, e deixa de enviar quando fica em segundo plano.
+A página (figura~\ref{fig:app}) permite ligar e desligar o Bluetooth, ativar os sensores, escolher o modo (seguir, nivelar ou parar), definir a posição atual do telemóvel como zero e pedir a calibração da \gls{imu}. Tem ainda opções para inverter ou trocar os eixos, ajustar a escala e limitar o ângulo enviado (entre \ang{5} e \ang{20}). Um gráfico mostra a inclinação do telemóvel e a da plataforma, recebida por telemetria, e um campo de texto permite enviar comandos manualmente nos ensaios. No modo de seguimento, a página envia a referência de \textit{roll} e \textit{pitch} a cada \SI{66}{\milli\second}, cerca de \SI{15}{\hertz}, e deixa de enviar quando fica em segundo plano.
 
-\acompletar{capturas de ecrã da página aberta na Bluefy}
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.42\textwidth}
+\centering
+\includegraphics[height=9cm]{figuras/app_ligacao.jpg}
+\caption{Ligação e gráfico de inclinação}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.42\textwidth}
+\centering
+\includegraphics[height=9cm]{figuras/app_comandos.jpg}
+\caption{Modos, opções e campo de comandos}
+\end{subfigure}
+\caption{Página de comando aberta no telemóvel.}
+\label{fig:app}
+\end{figure}
 
 \section{Módulos do sistema}
 A tabela~\ref{tab:modulos} resume os módulos de software, as respetivas responsabilidades e interfaces.
