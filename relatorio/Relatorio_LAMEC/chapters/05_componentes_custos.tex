@@ -25,7 +25,7 @@ Filamento PLA, cerca de \SI{400}{\gram} & 1 lote & (E) & 8,00 & 8,00\\
 Parafusos, porcas e anilhas & 1 lote & (E) & 8,00 & 8,00\\
 Cabos e conectores & 1 lote & (E) & 5,00 & 5,00\\
 \midrule
-\multicolumn{4}{l}{\textbf{Subtotal preliminar}} & \textbf{143,05}\\
+\multicolumn{4}{l}{\textbf{Total}} & \textbf{143,05}\\
 \bottomrule
 \end{tabularx}
 \label{tab:bom}
@@ -33,29 +33,23 @@ Cabos e conectores & 1 lote & (E) & 5,00 & 5,00\\
 
 As reservas de 10~€, 5~€ e 2~€ para o regulador dos servos, o interruptor de corte e o fusível são estimativas de planeamento, sem cotação de modelos selecionados. A corrente nominal dos contactos do interruptor terá de ser adequada à corrente de pico dos dois servos. A capacidade de corrente do regulador será verificada em T-ALIM, sem depender de uma limitação por software para compensar uma fonte insuficiente.
 
-O subtotal combina preços de referência e estimativas. A NUCLEO está expressamente cotada sem IVA, pelo que o valor não deve ser apresentado como preço final com impostos uniformizados. Na entrega final serão registados os preços efetivos, o tratamento do IVA, eventuais conversões de moeda e os portes.
-
 O equipamento de laboratório e o telemóvel não estão incluídos. Também ficam fora do subtotal o carregador balanceado e os acessórios de carga da LiPo, caso tenham de ser adquiridos. As estimativas anteriores de 25~€ para o carregador e 8~€ para um saco de proteção elevariam a previsão a 176,05~€, antes dos ajustes fiscais e de transporte. A disponibilidade de um carregador adequado deverá ser confirmada antes dos ensaios autónomos.
 
 \section{Distribuição e limitações da estimativa}
-\begin{table}[H]
-\centering\small
-\caption{Distribuição do orçamento por função.}
-\begin{tabularx}{\textwidth}{Yrr}
-\toprule
-Grupo & Custo (€) & Parcela aproximada\\\midrule
-Alimentação e segurança & 44,00 & 30,8\,\%\\
-Processamento & 35,00 & 24,5\,\%\\
-Mecânica e cablagem & 21,00 & 14,7\,\%\\
-Sensores & 20,95 & 14,6\,\%\\
-Comunicação & 12,90 & 9,0\,\%\\
-Atuação & 9,20 & 6,4\,\%\\
-\midrule
-Total & 143,05 & 100,0\,\%\\
-\bottomrule
-\end{tabularx}
-\label{tab:grupos-custos}
-\end{table}
+A figura~\ref{fig:custos} mostra a distribuição do orçamento por função.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.11cm]
+\foreach \lab/\val/\txt/\pos in {Alimentação e segurança/44.00/{44,00\,€ (30,8\,\%)}/0, Processamento/35.00/{35,00\,€ (24,5\,\%)}/1, Mecânica e cablagem/21.00/{21,00\,€ (14,7\,\%)}/2, Sensores/20.95/{20,95\,€ (14,6\,\%)}/3, Comunicação/12.90/{12,90\,€ (9,0\,\%)}/4, Atuação/9.20/{9,20\,€ (6,4\,\%)}/5}{
+  \node[anchor=east, font=\small] at (0,-\pos*0.7) {\lab};
+  \fill[blue!45] (0.5,-\pos*0.7-0.25) rectangle (0.5+\val,-\pos*0.7+0.25);
+  \node[anchor=west, font=\small] at (1+\val,-\pos*0.7) {\txt};
+}
+\end{tikzpicture}
+\caption{Distribuição do orçamento por função (total de 143,05\,€).}
+\label{fig:custos}
+\end{figure}
 
 O grupo de alimentação e segurança inclui a bateria, os dois reguladores, o interruptor de corte, o fusível, o interruptor geral e o lote de componentes elétricos auxiliares. A separação torna explícito o custo das proteções e da fonte dos servos. A NUCLEO é o componente individual mais caro, mas a sua utilização evita, nesta fase, o projeto e fabrico de uma placa própria.
 
