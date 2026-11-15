@@ -137,7 +137,7 @@ O modelo usa uma folga de impressão de \SI{0.3}{\milli\metre} e as cotas do MG9
 A NUCLEO-F767ZI é alimentada a \SI{5}{\volt} por um regulador dedicado, através da entrada E5V, ou, durante o desenvolvimento, pelo USB do ST-LINK. O ST-LINK disponibiliza também uma porta série virtual, usada para enviar dados de registo para o PC durante os ensaios.
 
 \subsection{Sensor inercial}
-O módulo GY-85 é ligado ao barramento \gls{i2c}1 a \SI{400}{\kilo\hertz}. Os três circuitos partilham o barramento, com endereços distintos: ADXL345 em 0x53, ITG-3205 em 0x68 ou 0x69 e HMC5883L em 0x1E \cite{gy85datasheet}. O primeiro teste (IMU-01) é um varrimento do barramento para confirmar os endereços da placa usada.
+O módulo GY-85 é ligado ao barramento \gls{i2c}1 a \SI{400}{\kilo\hertz}. Os três circuitos partilham o barramento, com endereços distintos: ADXL345 em 0x53, ITG-3205 em 0x68 ou 0x69 e HMC5883L em 0x1E \cite{gy85datasheet}. O primeiro ensaio (T-IMU) é um varrimento do barramento para confirmar os endereços da placa usada.
 
 Propõe-se configurar o acelerómetro em modo de resolução total, na gama de $\pm\SI{2}{g}$, que chega para medir a inclinação, e o giroscópio na gama de $\pm\SI{2000}{\degree\per\second}$, com o filtro passa-baixo digital interno ativo para reduzir o ruído das vibrações dos servos. O magnetómetro não é usado no controlo, mas é configurado para ficar disponível. A leitura é feita por \textit{polling}, sincronizada com o ciclo de \SI{200}{\hertz}.
 

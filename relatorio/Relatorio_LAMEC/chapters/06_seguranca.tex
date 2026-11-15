@@ -1,7 +1,7 @@
 \chapter{Segurança e Conformidade}
 \label{ch:seguranca}
 
-Para a análise de segurança considerou-se que a plataforma seria comercializada como um brinquedo educativo, destinado a crianças a partir dos 8 anos, comandado pelo telemóvel. Esta hipótese é a mais exigente, porque os brinquedos têm requisitos próprios de segurança e o utilizador não tem formação técnica. Um protótipo académico, usado apenas em laboratório, não é colocado no mercado e não tem de ostentar a marcação \gls{ce} \cite{blueguide2022}; ainda assim, a análise permitiu incorporar no projeto medidas que um produto certificado teria de ter.
+Para a análise de segurança considerou-se que a plataforma seria comercializada como um brinquedo educativo, destinado a crianças a partir dos 8 anos, comandado pelo telemóvel. Esta hipótese é a mais exigente, porque os brinquedos têm requisitos próprios de segurança e o utilizador não tem formação técnica. Um protótipo académico, usado apenas em laboratório, não é colocado no mercado e não tem de ostentar a marcação \gls{ce} \cite{blueguide2022}; ainda assim, a análise permitiu incorporar no projeto medidas que um produto certificado teria de ter. Os ensaios do protótipo são feitos em laboratório, sob supervisão, e a eficácia das medidas será confirmada com os testes do capítulo~\ref{ch:testes}.
 
 \section{Legislação e normas aplicáveis}
 Como brinquedo elétrico com um emissor Bluetooth e uma bateria, o produto ficaria abrangido pelos atos e normas da tabela~\ref{tab:legislacao}.
@@ -34,8 +34,8 @@ A tabela~\ref{tab:brinquedo} cruza os principais requisitos de segurança dos br
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm}YY}
 \toprule
 Requisito & Situação no protótipo & Alteração para um produto\\\midrule
-Tensão nominal não superior a \SI{24}{\volt} \cite{toy2009} & Cumpre: máximo de \SI{8.4}{\volt} (RNF12) & --\\
-Bateria e eletrónica inacessíveis sem ferramenta & Cumpre: caixa fechada com parafusos (SEG-08) & --\\
+Tensão nominal não superior a \SI{24}{\volt} \cite{toy2009} & Cumpre: máximo de \SI{8.4}{\volt} (RNF11) & --\\
+Bateria e eletrónica inacessíveis sem ferramenta & Cumpre: caixa fechada com parafusos (SEG-05) & --\\
 Sem arestas vivas nem pontas (EN 71-1) & Peças impressas com arestas por acabar & Arredondar arestas e rever o acabamento\\
 Sem pontos de entalamento de dedos (EN 71-1) & Folgas entre quadro, plataforma e torres; servos com binário elevado & Proteger as zonas de rotação, limitar velocidade e binário, manter o interruptor de corte dos servos\\
 Temperatura das partes acessíveis (EN IEC 62115) & Servos e reguladores podem aquecer em bloqueio & Medir temperaturas; deteção de bloqueio em software\\
@@ -50,26 +50,29 @@ Brinquedo ligado & Recebe apenas ângulos; não recolhe dados pessoais & Ligaç�
 O protótipo cumpre os requisitos elétricos de base, mas não está pronto para ser um brinquedo: as maiores lacunas são a bateria LiPo sem proteção e os pontos de entalamento no mecanismo. Ambas têm solução conhecida e baixo custo.
 
 \section{Análise de riscos}
-A análise seguiu o método da EN ISO 12100: identificar os perigos, estimar o risco como produto da gravidade (G) pela probabilidade (P), numa escala de 1 a 3, e definir medidas para o reduzir. Considera-se aceitável um risco residual igual ou inferior a 3.
+Seguindo o método da EN ISO 12100, identificaram-se os perigos da plataforma e as medidas para reduzir cada um. A tabela~\ref{tab:riscos} relaciona cada perigo com as medidas de projeto e com o ensaio que as verifica.
 
 \begin{table}[H]
-\centering\scriptsize
-\caption{Análise de riscos.}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm}ccc>{\raggedright\arraybackslash}Yc}
+\centering\small
+\caption{Perigos identificados e medidas de proteção previstas.}
+\begin{tabularx}{\textwidth}{p{2.5cm}YY}
 \toprule
-Perigo & G & P & R & Medidas de redução & R res.\\\midrule
-Entalamento de dedos & 2 & 2 & 4 & Limites de amplitude e velocidade; proteção das zonas de rotação; interruptor de corte dos servos & 2\\
-Movimento inesperado & 2 & 2 & 4 & Arranque desarmado; armar explícito; \textit{watchdog}; modo seguro & 2\\
-Incêndio da bateria & 3 & 1 & 3 & Fusível; bateria com proteção; monitorização da tensão & 2\\
-Sobreaquecimento dos servos & 1 & 2 & 2 & Limites de comando; deteção de bloqueio & 1\\
-Arestas vivas & 1 & 2 & 2 & Acabamento das peças & 1\\
-Choque elétrico & 1 & 1 & 1 & Muito baixa tensão & 1\\
+Perigo & Medidas previstas & Verificação\\\midrule
+Entalamento e colisão & Janela angular calibrada, cabos fora das articulações, proteção das zonas de rotação acessíveis e interruptor de corte dos servos. & T-SRV e SEG-05: inspeção da gama completa, incluindo posições combinadas.\\
+Movimento inesperado & Estado desarmado, ordem explícita de armar, transições de referência suaves e indicação do modo. & SEG-01 e T-INT: arranque, armar, desarmar e mudanças de modo.\\
+Perda de comunicação ou do sensor & Deteção de referências em falta; regresso controlado ao nível quando a \acrshort{imu} estiver válida. Falha da \acrshort{imu} deverá inibir o controlo. & T-COM e SEG-04: medir a reação a cada falha separadamente.\\
+Bloqueio do programa & \textit{Watchdog} e retorno ao estado desarmado após reinício; interruptor de corte dos servos, independente do software. & SEG-02 e SEG-03.\\
+Sobrecorrente e aquecimento & Fonte própria para os servos, fusível, condutores dimensionados e prevenção de esforço contra os batentes. & T-ALIM: tensão, corrente, temperatura e ausência de reinícios.\\
+Bateria e curto-circuito & Fixação e isolamento da LiPo, carregador adequado e monitorização da tensão para impedir descarga excessiva. & T-ALIM e SEG-05: autonomia, limiar de paragem e inspeção da montagem.\\
+Arestas e peças soltas & Acabamento das peças impressas, fixações verificadas e caixa aparafusada. & SEG-05, antes dos ensaios com utilizadores.\\
 \bottomrule
 \end{tabularx}
 \label{tab:riscos}
 \end{table}
 
-\section{Funções de segurança implementadas}
+A tabela constitui uma identificação qualitativa dos riscos. A avaliação do risco residual ficará dependente da montagem final e dos resultados dos ensaios. Não se atribuem valores numéricos de aceitabilidade sem justificar a escala, a exposição e a eficácia das medidas adotadas.
+
+\section{Funções de segurança previstas}
 As medidas anteriores traduzem-se nas seguintes funções, verificadas pelos testes T-SEG (capítulo~\ref{ch:testes}):
 \begin{itemize}
 \item \textbf{Corte dos servos por hardware:} um interruptor de dois polos corta a alimentação dos servos sem depender do microcontrolador.
@@ -79,3 +82,6 @@ As medidas anteriores traduzem-se nas seguintes funções, verificadas pelos tes
 \item \textbf{\textit{Watchdog}:} reinício automático em caso de bloqueio do programa.
 \item \textbf{Proteção elétrica:} fusível, interruptor geral e eletrónica fechada numa caixa aparafusada.
 \end{itemize}
+
+\section{Condições de ensaio}
+Os primeiros ensaios serão realizados sem carga adicional e com amplitude reduzida. A carga só será aumentada após confirmar os sentidos de atuação e a ausência de colisões. A massa e a gama angular autorizadas serão registadas com os resultados. Qualquer ajuste mecânico exigirá desligar a alimentação dos servos; as mãos deverão permanecer fora das articulações durante o funcionamento.
