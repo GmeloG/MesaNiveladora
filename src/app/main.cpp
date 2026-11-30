@@ -33,6 +33,11 @@
 //    r                 valores em bruto do IMU
 //    flip              sensor montado ao contrário (liga/desliga)
 //    gs <x|y>          inverte o sinal do giroscópio nesse eixo (diagnóstico)
+//    z                 define a posição ATUAL como nível (zero) - plataforma nivelada!
+//    z 0               apaga o zero (volta ao zero do sensor)
+//    v <graus/s>       velocidade máxima dos servos (suavidade)   ex: v 60
+//    db <graus>        zona morta do erro (evita micro-correções)  ex: db 0.3
+//    ff <r|p|b> <k>    feedforward: graus de servo por grau pedido ex: ff b 2
 //    l                 alternar LED verde
 //
 //  Telemetria BT (10 Hz):  M<modo> R:<roll> P:<pitch> uR:<cmd> uP:<cmd>
@@ -50,13 +55,17 @@
 // ---------------- parâmetros ----------------
 static constexpr uint32_t LOOP_US        = 5000;   // 200 Hz
 static constexpr uint8_t  TELEM_DIV      = 20;     // 10 Hz
-// Desvio máximo de cada servo em relação ao centro [graus], por eixo,
-// para proteger a mecânica: roll ±50, pitch ±40
+// Desvio máximo de cada servo em relação à POSIÇÃO DE NÍVEL (90 + trim)
+// [graus reais aprox.], por eixo, para proteger a mecânica: roll ±50, pitch ±40
 static constexpr float    SERVO_LIMIT[2] = {50.0f, 40.0f};   // {roll, pitch}
 static constexpr float    ANG_LIMIT      = 40.0f;  // corte de segurança em AUTO
 static constexpr float    SP_LIMIT       = 20.0f;  // setpoint máximo
 static constexpr uint32_t FOLLOW_TIMEOUT = 1000;   // ms sem "f" -> nível
 static constexpr float    FOLLOW_TAU     = 0.15f;  // s, suavização da referência
+static float              slewDegS       = 60.0f;  // velocidade máx. dos servos [graus/s]
+static float              deadband       = 0.3f;   // zona morta do erro [graus]
+static float              zeroOff[2]     = {0, 0}; // offset de nível (comando "z")
+static float              ffGain[2]      = {0, 0}; // feedforward [graus servo / grau plataforma]
 
 enum Mode : uint8_t { OFF = 0, MANUAL = 1, AUTO = 2, FOLLOW = 3 };
 static const char *MODE_NAME[] = {"OFF", "MANUAL", "AUTO", "SEGUIR"};
@@ -75,9 +84,11 @@ static bool     servoOk   = false;
 static bool     telemetry = true;
 static float    sp[2]     = {0, 0};     // setpoints
 static float    manual[2] = {0, 0};     // desvios em MANUAL
-static float    trim[2]   = {0, 0};     // centro mecânico
-static float    dir[2]    = {1, 1};     // sentido de atuação
+static float    trim[2]   = {0, 0};     // posição de nível = 90 + trim (acertar com "t")
+static float    dir[2]    = {1, -1};    // sentido de atuação (pitch invertido, validado em ensaio)
 static float    u[2]      = {0, 0};     // comando aplicado (desvio do centro)
+static float    cmdOut[2] = {90, 90};   // comando final do servo (com limite de velocidade)
+static bool     cmdInit   = false;
 static float    follow[2] = {0, 0};     // referência pedida pelo telemóvel
 static float    followF[2]= {0, 0};     // referência suavizada
 static uint32_t lastFollowMs = 0;
@@ -106,7 +117,7 @@ static void setMode(Mode m, const char *why = nullptr) {
   if (m != MANUAL) { manual[0] = manual[1] = 0; }
   if (m == FOLLOW) {
     follow[0] = follow[1] = 0;
-    followF[0] = filt.roll; followF[1] = filt.pitch;   // parte de onde está
+    followF[0] = filt.roll - zeroOff[0]; followF[1] = filt.pitch - zeroOff[1];   // parte de onde está
     lastFollowMs = millis();
   }
   if (m == OFF && why && (strstr(why, "angulo") || strstr(why, "IMU")))
@@ -142,12 +153,15 @@ static void status() {
   both("PID r: %.3f %.3f %.3f\r\n", pid[0].kp, pid[0].ki, pid[0].kd);
   both("PID p: %.3f %.3f %.3f\r\n", pid[1].kp, pid[1].ki, pid[1].kd);
   both("trim %.1f %.1f | dir %+.0f %+.0f\r\n", trim[0], trim[1], dir[0], dir[1]);
+  both("zero %.2f %.2f | vel %.0f g/s | zona morta %.2f\r\n", zeroOff[0], zeroOff[1], slewDegS, deadband);
+  both("feedforward r %.2f p %.2f\r\n", ffGain[0], ffGain[1]);
   both("servo r %lu us  p %lu us\r\n", servos.us(0), servos.us(1));
 }
 
 static void help() {
   both("? h | m 0/1/2/3 | sp r p | f r p | g r/p/b kp ki kd | u r/p deg\r\n");
   both("t r/p deg | inv r/p | a x | c | s | r | l | flip | gs x/y\r\n");
+  both("z | z 0 | v deg/s | db deg | ff r/p/b k\r\n");
 }
 
 // ---------------- parser de comandos ----------------
@@ -189,6 +203,11 @@ static void handleCommand(String line) {
     switch (line[0]) {
       case '?': status(); break;
       case 'h': help(); break;
+      case 'z':
+        zeroOff[0] = filt.roll; zeroOff[1] = filt.pitch;
+        pid[0].reset(); pid[1].reset();
+        both("zero definido: roll %.2f pitch %.2f\r\n", zeroOff[0], zeroOff[1]);
+        break;
       case 'c': calibrate(); break;
       case 's': telemetry = !telemetry;
                 both("telemetria %s\r\n", telemetry ? "ON" : "OFF"); break;
@@ -246,7 +265,7 @@ static void handleCommand(String line) {
   }
   else if (t[0] == "t" && n == 3 && axisOf(t[1]) >= 0 && axisOf(t[1]) < 2 && num(t[2], v1)) {
     int a = axisOf(t[1]);
-    trim[a] = constrain(v1, -20.0f, 20.0f);
+    trim[a] = constrain(v1, -80.0f, 80.0f);
     both("trim %s = %.1f\r\n", t[1].c_str(), trim[a]);
   }
   else if (t[0] == "inv" && n == 2 && axisOf(t[1]) >= 0 && axisOf(t[1]) < 2) {
@@ -267,6 +286,23 @@ static void handleCommand(String line) {
     if (mode != OFF) setMode(OFF, "sinal do giroscopio mudou");
     calibrate();
     both("sinal gyro %s = %+.0f\r\n", t[1].c_str(), sg);
+  }
+  else if (t[0] == "z" && n == 2 && t[1] == "0") {
+    zeroOff[0] = zeroOff[1] = 0;
+    both("zero apagado\r\n");
+  }
+  else if (t[0] == "v" && n == 2 && num(t[1], v1) && v1 >= 5 && v1 <= 600) {
+    slewDegS = v1;
+    both("velocidade max = %.0f graus/s\r\n", slewDegS);
+  }
+  else if (t[0] == "ff" && n == 3 && axisOf(t[1]) >= 0 && num(t[2], v1) && v1 >= 0 && v1 <= 5) {
+    int a = axisOf(t[1]);
+    for (int i = 0; i < 2; i++) if (a == 2 || a == i) ffGain[i] = v1;
+    both("feedforward %s = %.2f\r\n", t[1].c_str(), v1);
+  }
+  else if (t[0] == "db" && n == 2 && num(t[1], v1) && v1 >= 0 && v1 <= 3) {
+    deadband = v1;
+    both("zona morta = %.2f graus\r\n", deadband);
   }
   else if (t[0] == "a" && n == 2 && num(t[1], v1) && v1 >= 0.5f && v1 < 1.0f) {
     filt.alpha = v1;
@@ -366,7 +402,7 @@ void loop() {
       setMode(OFF, "falha de leitura do IMU");
     }
   }
-  const float ang[2]  = {filt.roll, filt.pitch};
+  const float ang[2]  = {filt.roll - zeroOff[0], filt.pitch - zeroOff[1]};
   const float rate[2] = {imu.gx, imu.gy};
 
   // ---- segurança ----
@@ -379,18 +415,32 @@ void loop() {
     switch (mode) {
       case OFF:    u[i] = 0; break;
       case MANUAL: u[i] = manual[i]; break;
-      case AUTO:   u[i] = pid[i].update(sp[i] - ang[i], rate[i], dt); break;
+      case AUTO: {
+        float e = sp[i] - ang[i];
+        if (fabsf(e) < deadband) e = 0;
+        u[i] = ffGain[i] * sp[i] + pid[i].update(e, rate[i], dt);
+        break;
+      }
       case FOLLOW: {
         float target = (millis() - lastFollowMs > FOLLOW_TIMEOUT) ? 0.0f : follow[i];
         followF[i] += (target - followF[i]) * dt / (FOLLOW_TAU + dt);
-        u[i] = pid[i].update(followF[i] - ang[i], rate[i], dt);
+        float e = followF[i] - ang[i];
+        if (fabsf(e) < deadband) e = 0;
+        u[i] = ffGain[i] * followF[i] + pid[i].update(e, rate[i], dt);
         break;
       }
     }
-    float cmd = 90.0f + trim[i] + dir[i] * u[i];
-    cmd = constrain(cmd, 90.0f - SERVO_LIMIT[i], 90.0f + SERVO_LIMIT[i]);   // limite final, inclui o trim
-    servos.writeDeg(i, cmd);
+    float level = 90.0f + trim[i];                       // posição de nível do servo
+    float cmd = level + dir[i] * u[i];
+    cmd = constrain(cmd, level - SERVO_LIMIT[i], level + SERVO_LIMIT[i]);   // proteção mecânica
+    // limite de velocidade: o servo não muda mais do que slewDegS graus por segundo
+    if (!cmdInit) cmdOut[i] = cmd;
+    float step = slewDegS * dt;
+    cmdOut[i] += constrain(cmd - cmdOut[i], -step, step);
+    servos.writeDeg(i, cmdOut[i]);
   }
+
+  cmdInit = true;
 
   // ---- telemetria ----
   if (telemetry && imuOk && ++telDiv >= TELEM_DIV) {
