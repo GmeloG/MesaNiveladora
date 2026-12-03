@@ -58,8 +58,8 @@ static constexpr uint8_t  TELEM_DIV      = 20;     // 10 Hz
 // Desvio máximo de cada servo em relação à POSIÇÃO DE NÍVEL (90 + trim)
 // [graus reais aprox.], por eixo, para proteger a mecânica: roll ±50, pitch ±40
 static constexpr float    SERVO_LIMIT[2] = {50.0f, 40.0f};   // {roll, pitch}
-static constexpr float    ANG_LIMIT      = 40.0f;  // corte de segurança em AUTO
-static constexpr float    SP_LIMIT       = 20.0f;  // setpoint máximo
+static constexpr float    ANG_LIMIT      = 50.0f;  // corte de segurança em AUTO/SEGUIR
+static constexpr float    SP_LIMIT       = 40.0f;  // setpoint máximo (telemóvel / sp)
 static constexpr uint32_t FOLLOW_TIMEOUT = 1000;   // ms sem "f" -> nível
 static constexpr float    FOLLOW_TAU     = 0.15f;  // s, suavização da referência
 static float              slewDegS       = 60.0f;  // velocidade máx. dos servos [graus/s]

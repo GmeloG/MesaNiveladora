@@ -85,7 +85,7 @@
     <button id="bZero">Zero telemóvel</button>
     <button id="bCal">Calibrar placa</button>
   </div>
-  <p class="hint">"Zero" define a posição atual do telemóvel como nível. "Calibrar" exige a placa parada.</p>
+  <p class="hint">"Zero telemóvel": a posição atual do telemóvel passa a ser o nível. "Calibrar placa": com a plataforma nivelada e parada, calibra o giroscópio e guarda essa posição como zero da plataforma.</p>
 </div>
 
 <div class="card">
@@ -93,7 +93,7 @@
   <label>Inverter pitch <input type="checkbox" id="oInvP"></label>
   <label>Trocar eixos <input type="checkbox" id="oSwap"></label>
   <label>Escala <span id="vScale">1.0×</span><input type="range" id="oScale" min="0.3" max="1.5" step="0.1" value="1"></label>
-  <label>Limite <span id="vLim">±15°</span><input type="range" id="oLim" min="5" max="20" step="1" value="15"></label>
+  <label>Limite <span id="vLim">±30°</span><input type="range" id="oLim" min="5" max="40" step="1" value="30"></label>
 </div>
 
 <div class="card">
@@ -285,7 +285,7 @@
   // ---------------- desenho ----------------
   const cv = $('cv'), ctx = cv.getContext('2d');
   function draw() {
-    const W = cv.width, c = W / 2, R = W * 0.44, lim = 20;
+    const W = cv.width, c = W / 2, R = W * 0.44, lim = 40;
     const css = getComputedStyle(document.documentElement);
     const col = n => css.getPropertyValue(n).trim();
     ctx.clearRect(0, 0, W, W);
@@ -296,8 +296,8 @@
     ctx.moveTo(c, c - R); ctx.lineTo(c, c + R); ctx.stroke();
 
     ctx.fillStyle = col('--muted'); ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('±20°', c, c - R - 6 + 20);
-    ctx.fillText('±10°', c, c - R * 0.5 + 18);
+    ctx.fillText('±40°', c, c - R - 6 + 20);
+    ctx.fillText('±20°', c, c - R * 0.5 + 18);
 
     const pos = (r, p) => [c + (r / lim) * R, c + (p / lim) * R];
 
@@ -327,7 +327,7 @@
     if (chr && device) { device.gatt.disconnect(); } else connect(false);
   };
   $('bBle2').onclick = () => connect(true);
-  log('Página carregada v4 - Bluetooth ' + (navigator.bluetooth ? 'disponível' : 'INDISPONÍVEL (usar Bluefy)'));
+  log('Página carregada v6 - Bluetooth ' + (navigator.bluetooth ? 'disponível' : 'INDISPONÍVEL (usar Bluefy)'));
   $('bSen').onclick = enableSensors;
   function needBle() {
     if (!chr) { alert('Bluetooth não está ligado. Toca primeiro em "Ligar Bluetooth".'); return true; }
@@ -350,7 +350,13 @@
     send('m 0'); log('> m 0 (Parar)');
   };
   $('bZero').onclick = () => { zero = { ...raw }; log('Zero do telemóvel definido'); };
-  $('bCal').onclick = () => { if (needBle()) return; wantFollow = false; send('c'); log('> c (Calibrar)'); };
+  $('bCal').onclick = () => {
+    if (needBle()) return;
+    if (!confirm('Põe a plataforma NIVELADA e parada.\nCalibrar o giroscópio e guardar esta posição como zero?')) return;
+    wantFollow = false;
+    send('m 0'); send('c'); send('z');
+    log('> m 0, c, z (Calibrar + zero)');
+  };
   $('bSend').onclick = () => {
     const t = $('cmd').value.trim();
     if (t) { send(t); log('> ' + t); $('cmd').value = ''; }
