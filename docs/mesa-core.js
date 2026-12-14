@@ -10,8 +10,8 @@
   const enc = new TextEncoder(), dec = new TextDecoder();
 
   // ---------------- opções guardadas no telemóvel ----------------
-  const OPT_KEY = 'mesa-opts-v1';
-  const defaults = { invR: false, invP: false, swap: false, scale: 1.0, lim: 30, zr: 0, zp: 0 };
+  const OPT_KEY = 'mesa-opts-v2';                  // v2: limite por defeito 45°
+  const defaults = { invR: false, invP: false, swap: false, scale: 1.0, lim: 45, zr: 0, zp: 0 };
   function loadOpts() {
     try { return Object.assign({}, defaults, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); }
     catch (e) { return Object.assign({}, defaults); }
