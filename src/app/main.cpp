@@ -38,6 +38,12 @@
 //    v <graus/s>       velocidade máxima dos servos (suavidade)   ex: v 60
 //    db <graus>        zona morta do erro (evita micro-correções)  ex: db 0.3
 //    ff <r|p|b> <k>    feedforward: graus de servo por grau pedido ex: ff b 2
+//    lt                aprende o trim: em AUTO, com a plataforma nivelada e parada,
+//                      a posição atual dos servos passa a ser a posição de repouso
+//    sm <0|2>          modo de arranque: 0 = OFF, 2 = Nivelar
+//    save              grava a configuração na flash (zero, trim, ganhos, ...)
+//    load              volta a ler a configuração gravada
+//    cfg reset         apaga a configuração gravada (volta aos valores do código)
 //    l                 alternar LED verde
 //
 //  Telemetria BT (10 Hz):  M<modo> R:<roll> P:<pitch> uR:<cmd> uP:<cmd>
@@ -51,6 +57,7 @@
 #include "pid.h"
 #include "servos.h"
 #include "status_led.h"
+#include <EEPROM.h>
 
 // ---------------- parâmetros ----------------
 static constexpr uint32_t LOOP_US        = 5000;   // 200 Hz
@@ -79,6 +86,7 @@ PID pid[2];
 
 // ---------------- estado ----------------
 static Mode     mode      = OFF;
+static uint8_t  startMode = OFF;        // modo após o arranque (comando sm, gravado com save)
 static bool     imuOk     = false;
 static bool     servoOk   = false;
 static bool     telemetry = true;
@@ -154,7 +162,7 @@ static void status() {
   both("PID p: %.3f %.3f %.3f\r\n", pid[1].kp, pid[1].ki, pid[1].kd);
   both("trim %.1f %.1f | dir %+.0f %+.0f\r\n", trim[0], trim[1], dir[0], dir[1]);
   both("zero %.2f %.2f | vel %.0f g/s | zona morta %.2f\r\n", zeroOff[0], zeroOff[1], slewDegS, deadband);
-  both("feedforward r %.2f p %.2f\r\n", ffGain[0], ffGain[1]);
+  both("feedforward r %.2f p %.2f | arranque %s\r\n", ffGain[0], ffGain[1], MODE_NAME[startMode]);
   both("servo r %lu us  p %lu us\r\n", servos.us(0), servos.us(1));
 }
 
@@ -162,6 +170,7 @@ static void help() {
   both("? h | m 0/1/2/3 | sp r p | f r p | g r/p/b kp ki kd | u r/p deg\r\n");
   both("t r/p deg | inv r/p | a x | c | s | r | l | flip | gs x/y\r\n");
   both("z | z 0 | v deg/s | db deg | ff r/p/b k\r\n");
+  both("lt | sm 0/2 | save | load | cfg reset\r\n");
 }
 
 // ---------------- parser de comandos ----------------
@@ -287,6 +296,29 @@ static void handleCommand(String line) {
     calibrate();
     both("sinal gyro %s = %+.0f\r\n", t[1].c_str(), sg);
   }
+  else if (t[0] == "lt" && n == 1) {
+    if (mode != AUTO) { both("usar em Nivelar (m 2), com a plataforma estabilizada\r\n"); return; }
+    for (int i = 0; i < 2; i++) trim[i] = constrain(trim[i] + dir[i] * u[i], -80.0f, 80.0f);
+    pid[0].reset(); pid[1].reset();
+    both("trim aprendido: r %.1f p %.1f (gravar com save)\r\n", trim[0], trim[1]);
+  }
+  else if (t[0] == "sm" && n == 2 && (t[1] == "0" || t[1] == "2")) {
+    startMode = (t[1] == "2") ? AUTO : OFF;
+    both("modo de arranque: %s (gravar com save)\r\n", MODE_NAME[startMode]);
+  }
+  else if (t[0] == "save" && n == 1) {
+    both("a gravar na flash...\r\n");
+    cfgSave();
+    pid[0].reset(); pid[1].reset();
+    both("configuracao gravada\r\n");
+  }
+  else if (t[0] == "load" && n == 1) {
+    both(cfgLoad() ? "configuracao carregada\r\n" : "nao ha configuracao gravada\r\n");
+  }
+  else if (t[0] == "cfg" && n == 2 && t[1] == "reset") {
+    cfgErase();
+    both("configuracao apagada; reiniciar a placa para voltar aos valores do codigo\r\n");
+  }
   else if (t[0] == "z" && n == 2 && t[1] == "0") {
     zeroOff[0] = zeroOff[1] = 0;
     both("zero apagado\r\n");
@@ -326,14 +358,88 @@ static void pollPort(Stream &port, String &buf, uint32_t &lastRx) {
 }
 
 // ---------------- setup ----------------
+// ---------------- configuração persistente (flash) ----------------
+struct Config {
+  uint32_t magic;
+  uint16_t version, size;
+  float zeroOff[2], trim[2], dir[2];
+  float kp[2], ki[2], kd[2], ff[2];
+  float slew, deadband, alpha;
+  uint8_t upsideDown, startMode, pad[2];
+  uint32_t crc;
+};
+static const uint32_t CFG_MAGIC = 0x4D455341;   // "MESA"
+static const uint16_t CFG_VER   = 1;
+
+static uint32_t crc32(const uint8_t *d, size_t n) {
+  uint32_t c = 0xFFFFFFFF;
+  for (size_t i = 0; i < n; i++) {
+    c ^= d[i];
+    for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320 & (-(int32_t)(c & 1)));
+  }
+  return ~c;
+}
+
+static void cfgCollect(Config &c) {
+  memset(&c, 0, sizeof(c));
+  c.magic = CFG_MAGIC; c.version = CFG_VER; c.size = sizeof(Config);
+  for (int i = 0; i < 2; i++) {
+    c.zeroOff[i] = zeroOff[i]; c.trim[i] = trim[i]; c.dir[i] = dir[i];
+    c.kp[i] = pid[i].kp; c.ki[i] = pid[i].ki; c.kd[i] = pid[i].kd; c.ff[i] = ffGain[i];
+  }
+  c.slew = slewDegS; c.deadband = deadband; c.alpha = filt.alpha;
+  c.upsideDown = imu.upsideDown ? 1 : 0; c.startMode = startMode;
+  c.crc = crc32((const uint8_t *)&c, offsetof(Config, crc));
+}
+
+static void cfgApply(const Config &c) {
+  for (int i = 0; i < 2; i++) {
+    zeroOff[i] = c.zeroOff[i]; trim[i] = c.trim[i]; dir[i] = (c.dir[i] < 0) ? -1 : 1;
+    pid[i].kp = c.kp[i]; pid[i].ki = c.ki[i]; pid[i].kd = c.kd[i]; pid[i].reset();
+    ffGain[i] = c.ff[i];
+  }
+  slewDegS = c.slew; deadband = c.deadband; filt.alpha = c.alpha;
+  imu.upsideDown = c.upsideDown != 0;
+  startMode = (c.startMode == AUTO) ? AUTO : OFF;
+}
+
+static bool cfgLoad() {
+  Config c;
+  uint8_t *p = (uint8_t *)&c;
+  eeprom_buffer_fill();
+  for (size_t i = 0; i < sizeof(c); i++) p[i] = eeprom_buffered_read_byte(i);
+  if (c.magic != CFG_MAGIC || c.version != CFG_VER || c.size != sizeof(Config)) return false;
+  if (c.crc != crc32(p, offsetof(Config, crc))) return false;
+  cfgApply(c);
+  return true;
+}
+
+static void cfgSave() {
+  Config c;
+  cfgCollect(c);
+  const uint8_t *p = (const uint8_t *)&c;
+  eeprom_buffer_fill();
+  for (size_t i = 0; i < sizeof(c); i++) eeprom_buffered_write_byte(i, p[i]);
+  eeprom_buffer_flush();          // apaga e escreve o setor de flash (~1-2 s)
+}
+
+static void cfgErase() {
+  eeprom_buffer_fill();
+  for (size_t i = 0; i < sizeof(Config); i++) eeprom_buffered_write_byte(i, 0xFF);
+  eeprom_buffer_flush();
+}
+
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
   sled.begin();
   Serial.begin(115200);
   BT.begin(BT_BAUD);
 
-  // Servos primeiro, para ficarem logo ao centro
+  bool cfgOk = cfgLoad();                // zero, trim, ganhos, ... gravados com "save"
+
+  // Servos primeiro, para ficarem logo na posição de repouso
   servoOk = servos.begin();
+  for (int i = 0; i < 2; i++) servos.writeDeg(i, 90.0f + trim[i]);
   for (int i = 0; i < 2; i++) { pid[i].outMin = -SERVO_LIMIT[i]; pid[i].outMax = SERVO_LIMIT[i]; }
 
   delay(300);
@@ -352,7 +458,9 @@ void setup() {
   } else {
     both("ERRO: GY-85 nao responde\r\n");
   }
-  both("modo OFF. Enviar 'h' para ajuda.\r\n");
+  both(cfgOk ? "Configuracao gravada carregada\r\n" : "Sem configuracao gravada (valores do codigo)\r\n");
+  if (startMode == AUTO && imuOk) setMode(AUTO, "arranque");
+  else both("modo OFF. Enviar 'h' para ajuda.\r\n");
 }
 
 // ---------------- loop ----------------
@@ -392,6 +500,7 @@ void loop() {
 
   uint32_t now = micros();
   float dt = (now - last) * 1e-6f;
+  if (dt > 0.02f) dt = 0.02f;            // após pausas (ex.: gravação na flash)
   last = now;
 
   // ---- medida ----
