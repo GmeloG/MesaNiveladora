@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Mesa Niveladora · Diagnóstico</title>
+<style>
+  :root {
+    --bg: #0f1419; --card: #1a2129; --line: #2a333d;
+    --txt: #e6edf3; --muted: #8b98a5;
+    --accent: #f0a83c; --plat: #4fb3a9; --danger: #e5534b; --ok: #57ab5a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--txt);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding: max(12px, env(safe-area-inset-top)) 14px 24px; max-width: 560px; margin: 0 auto;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 10px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: .5px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .status { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 5px; }
+  .dot.on { background: var(--ok); }
+  button {
+    flex: 1 1 0; min-width: 0; padding: 12px 6px; border-radius: 10px;
+    border: 1px solid var(--line); background: #222b35; color: var(--txt);
+    font: inherit; font-weight: 600;
+  }
+  button:active { transform: scale(.98); }
+  button.primary { background: var(--accent); color: #241703; border-color: var(--accent); }
+  button.sel { outline: 2px solid var(--accent); }
+  button.stop { background: #3a1d1d; border-color: #5a2a2a; color: #ffb3ae; }
+  canvas { width: 100%; max-width: 340px; aspect-ratio: 1; display: block; margin: 0 auto; }
+  .nums { display: grid; grid-template-columns: auto 1fr 1fr; gap: 2px 12px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+  .nums .h { color: var(--muted); font-size: 12px; }
+  label { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+  input[type=range] { width: 55%; }
+  input[type=text] { flex: 1; min-width: 0; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--txt); font: inherit; }
+  #log { font: 12px/1.35 ui-monospace, Menlo, monospace; color: var(--muted); white-space: pre-wrap; max-height: 160px; overflow: auto; }
+  .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  a { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>Mesa Niveladora · Diagnóstico</h1>
+
+<div class="card">
+  <div class="status">
+    <span><span id="dBle" class="dot"></span><span id="sBle">Bluetooth desligado</span></span>
+    <span><span id="dSen" class="dot"></span><span id="sSen">Sensores off</span></span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="bBle" class="primary">Ligar Bluetooth</button>
+    <button id="bBle2">Procurar FFE0</button>
+    <button id="bSen">Ativar sensores</button>
+  </div>
+</div>
+
+<div class="card">
+  <canvas id="cv" width="680" height="680"></canvas>
+  <div class="nums">
+    <span class="h"></span><span class="h">Roll</span><span class="h">Pitch</span>
+    <span>Telemóvel</span><span id="pr">–</span><span id="pp">–</span>
+    <span>Plataforma</span><span id="mr">–</span><span id="mp">–</span>
+    <span>Servos (u)</span><span id="ur">–</span><span id="up">–</span>
+  </div>
+  <p class="hint">Modo: <b id="mode">–</b></p>
+</div>
+
+<div class="card">
+  <h2>Modos</h2>
+  <div class="row">
+    <button id="bFollow" class="primary">Seguir</button>
+    <button id="bLevel">Nivelar</button>
+    <button id="bOff" class="stop">Parar</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="bZeroPh">Zero telemóvel</button>
+    <button id="bZeroPl">Zero plataforma</button>
+    <button id="bCal">Calibrar placa</button>
+  </div>
+  <p class="hint">Zero plataforma: com a plataforma nivelada, essa posição passa a ser 0°. Calibrar: calibra o giroscópio e faz também o zero da plataforma.</p>
+</div>
+
+<div class="card">
+  <h2>Posições fixas (modo AUTO)</h2>
+  <div class="grid3">
+    <button data-sp="0 20">Pitch +20</button>
+    <button data-sp="0 0">Nível 0/0</button>
+    <button data-sp="0 -20">Pitch −20</button>
+    <button data-sp="20 0">Roll +20</button>
+    <button data-sp="20 20">Diag +20</button>
+    <button data-sp="-20 0">Roll −20</button>
+    <button data-sp="0 40">Pitch +40</button>
+    <button data-sp="-20 -20">Diag −20</button>
+    <button data-sp="40 0">Roll +40</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <input type="text" id="spR" placeholder="roll" inputmode="decimal" style="flex:1">
+    <input type="text" id="spP" placeholder="pitch" inputmode="decimal" style="flex:1">
+    <button id="bSp" style="flex:0 0 90px">Ir</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Telemóvel</h2>
+  <label>Inverter roll <input type="checkbox" id="oInvR"></label>
+  <label>Inverter pitch <input type="checkbox" id="oInvP"></label>
+  <label>Trocar eixos <input type="checkbox" id="oSwap"></label>
+  <label>Escala <span id="vScale"></span><input type="range" id="oScale" min="0.3" max="1.5" step="0.1"></label>
+  <label>Limite <span id="vLim"></span><input type="range" id="oLim" min="5" max="45" step="1"></label>
+</div>
+
+<div class="card">
+  <h2>Comandos</h2>
+  <div class="row" style="flex-wrap:nowrap">
+    <input type="text" id="cmd" placeholder="ex: ?   g b 1.5 0.5 0.05   ff b 2" autocapitalize="off" autocorrect="off">
+    <button id="bSend" style="flex:0 0 80px">Enviar</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button data-cmd="?">?</button>
+    <button data-cmd="s">telemetria</button>
+    <button data-cmd="r">IMU bruto</button>
+    <button data-cmd="h">ajuda</button>
+  </div>
+  <div id="log" style="margin-top:8px"></div>
+</div>
+
+<p style="text-align:center"><a href="index.html">← App simples</a></p>
+
+<script src="mesa-core.js"></script>
+<script>
+(() => {
+  const M = window.Mesa;
+  const $ = id => document.getElementById(id);
+
+  const lines = [];
+  M.onLog = t => {
+    lines.push(t); while (lines.length > 40) lines.shift();
+    $('log').textContent = lines.join('\n'); $('log').scrollTop = 1e9;
+  };
+
+  function refresh() {
+    $('dBle').classList.toggle('on', M.connected);
+    $('sBle').textContent = M.connected ? 'Bluetooth ligado' : 'Bluetooth desligado';
+    $('bBle').textContent = M.connected ? 'Desligar' : 'Ligar Bluetooth';
+    $('dSen').classList.toggle('on', M.sensorsOn);
+    $('sSen').textContent = M.sensorsOn ? 'Sensores ativos' : 'Sensores off';
+    $('bSen').disabled = M.sensorsOn;
+    $('mode').textContent = M.MODES[M.mode] ?? '–';
+    $('bFollow').classList.toggle('sel', M.mode === 3);
+    $('bLevel').classList.toggle('sel', M.mode === 2);
+  }
+  M.onChange = refresh;
+
+  function check(res) {
+    if (res === 'ble') alert('Bluetooth não está ligado.');
+    if (res === 'sensors') alert('Ativa primeiro os sensores do telemóvel.');
+  }
+
+  // ligação
+  $('bBle').onclick = () => { if (M.connected) M.disconnect(); else M.connect(false); };
+  $('bBle2').onclick = () => M.connect(true);
+  $('bSen').onclick = () => M.enableSensors();
+
+  // modos
+  $('bFollow').onclick = () => check(M.follow());
+  $('bLevel').onclick = () => check(M.level());
+  $('bOff').onclick = () => check(M.stop());
+  $('bZeroPh').onclick = () => { if (!M.sensorsOn) return check('sensors'); M.zeroPhone(); };
+  $('bZeroPl').onclick = () => {
+    if (!M.connected) return check('ble');
+    if (confirm('Plataforma NIVELADA e parada?\nGuardar esta posição como zero da plataforma?')) check(M.zeroPlatform());
+  };
+  $('bCal').onclick = () => {
+    if (!M.connected) return check('ble');
+    if (confirm('Plataforma NIVELADA e parada?\nCalibrar o giroscópio e guardar o zero da plataforma?')) check(M.calibrate());
+  };
+
+  // posições fixas
+  document.querySelectorAll('[data-sp]').forEach(b => {
+    b.onclick = () => { const [r, p] = b.dataset.sp.split(' ').map(Number); check(M.goTo(r, p)); };
+  });
+  $('bSp').onclick = () => {
+    const r = parseFloat($('spR').value || '0'), p = parseFloat($('spP').value || '0');
+    if (isNaN(r) || isNaN(p)) { alert('Valores inválidos'); return; }
+    check(M.goTo(r, p));
+  };
+
+  // comandos livres
+  document.querySelectorAll('[data-cmd]').forEach(b => {
+    b.onclick = () => { if (!M.send(b.dataset.cmd)) check('ble'); else M.onLog('> ' + b.dataset.cmd); };
+  });
+  $('bSend').onclick = () => {
+    const t = $('cmd').value.trim();
+    if (!t) return;
+    if (!M.send(t)) return check('ble');
+    M.onLog('> ' + t); $('cmd').value = '';
+  };
+  $('cmd').addEventListener('keydown', e => { if (e.key === 'Enter') $('bSend').click(); });
+
+  // opções (guardadas no telemóvel)
+  const o = M.opts;
+  $('oInvR').checked = o.invR; $('oInvP').checked = o.invP; $('oSwap').checked = o.swap;
+  $('oScale').value = o.scale; $('oLim').value = o.lim;
+  const showOpts = () => {
+    $('vScale').textContent = (+o.scale).toFixed(1) + '×';
+    $('vLim').textContent = '±' + o.lim + '°';
+  };
+  showOpts();
+  $('oInvR').onchange = e => { o.invR = e.target.checked; M.saveOpts(); };
+  $('oInvP').onchange = e => { o.invP = e.target.checked; M.saveOpts(); };
+  $('oSwap').onchange = e => { o.swap = e.target.checked; M.saveOpts(); };
+  $('oScale').oninput = e => { o.scale = +e.target.value; M.saveOpts(); showOpts(); };
+  $('oLim').oninput = e => { o.lim = +e.target.value; M.saveOpts(); showOpts(); };
+
+  // desenho
+  const cv = $('cv');
+  const css = getComputedStyle(document.documentElement);
+  const col = n => css.getPropertyValue(n).trim();
+  const f = v => (v === null || v === undefined) ? '–' : v.toFixed(1) + '°';
+  (function loop() {
+    M.drawSight(cv, { line: col('--line'), text: col('--muted'), phone: col('--accent'), plat: col('--plat') });
+    $('pr').textContent = M.sensorsOn ? f(M.phone.r) : '–';
+    $('pp').textContent = M.sensorsOn ? f(M.phone.p) : '–';
+    $('mr').textContent = f(M.plat.r); $('mp').textContent = f(M.plat.p);
+    $('ur').textContent = f(M.plat.ur); $('up').textContent = f(M.plat.up);
+    requestAnimationFrame(loop);
+  })();
+
+  M.onLog('Página de diagnóstico v1 - Bluetooth ' + (M.hasBluetooth() ? 'disponível' : 'INDISPONÍVEL (usar Bluefy)'));
+  refresh();
+})();
+</script>
+</body>
+</html>
