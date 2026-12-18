@@ -203,6 +203,11 @@ static int axisOf(const String &s) {
   return -1;
 }
 
+// funções da configuração persistente (definidas mais abaixo)
+static bool cfgLoad();
+static void cfgSave();
+static void cfgErase();
+
 static void handleCommand(String line) {
   line.trim();
   if (!line.length()) return;
