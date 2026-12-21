@@ -213,6 +213,9 @@
     }
   }, SEND_MS);
 
+  // sinal de vida: linha vazia 1x/s (a mesa usa-o para o LED azul de "à espera do telemóvel")
+  setInterval(() => { if (chr && !queue.length && !pendingF && !writing) M.send(''); }, 1000);
+
   // ---------------- desenho da mira (partilhado) ----------------
   // cores: objeto {line, text, phone, plat}
   M.drawSight = function (canvas, colors) {

@@ -499,12 +499,15 @@ void loop() {
   // ---- LEDs de estado ----
   {
     LedState ls;
+    // telemóvel ligado = chegou algo pelo Bluetooth nos últimos 3 s
+    // (a página envia uma linha vazia por segundo enquanto está ligada)
+    const bool phoneLinked = btRx && (millis() - btRx < 3000);
     if (!imuOk || millis() < faultUntil)  ls = LedState::ERROR;
     else if (mode == MANUAL)               ls = LedState::MANUAL;
-    else if (mode == AUTO)                 ls = LedState::ACTIVE;
+    else if (mode == AUTO)                 ls = LedState::LEVEL;
     else if (mode == FOLLOW)
-      ls = (millis() - lastFollowMs > FOLLOW_TIMEOUT) ? LedState::WAITING : LedState::ACTIVE;
-    else                                   ls = LedState::IDLE;
+      ls = (millis() - lastFollowMs > FOLLOW_TIMEOUT) ? LedState::WAITING : LedState::FOLLOW;
+    else                                   ls = phoneLinked ? LedState::IDLE : LedState::PAIRING;
     sled.update(ls);
   }
 
