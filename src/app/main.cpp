@@ -44,6 +44,7 @@
 //    save              grava a configuração na flash (zero, trim, ganhos, ...)
 //    load              volta a ler a configuração gravada
 //    cfg reset         apaga a configuração gravada (volta aos valores do código)
+//    pw <0|1>          relé da alimentação dos servos: 0 corta, 1 liga
 //    l                 alternar LED verde
 //
 //  Telemetria BT (10 Hz):  M<modo> R:<roll> P:<pitch> uR:<cmd> uP:<cmd>
@@ -102,6 +103,7 @@ static float    followF[2]= {0, 0};     // referência suavizada
 static uint32_t lastFollowMs = 0;
 static uint32_t overruns  = 0, loopCount = 0;
 static uint32_t faultUntil = 0;           // LED vermelho a piscar até este instante
+static bool     power     = false;      // relé da alimentação dos servos
 StatusLed sled;
 
 // ---------------- saída para os dois lados ----------------
@@ -116,6 +118,13 @@ static void both(const char *fmt, ...) {
 }
 
 // ---------------- auxiliares ----------------
+static void setPower(bool on, const char *why = nullptr) {
+  digitalWrite(RELAY_PIN, (on == (RELAY_ACTIVE_HIGH != 0)) ? HIGH : LOW);
+  if (on != power)
+    both("alimentacao servos %s%s%s\r\n", on ? "LIGADA" : "CORTADA", why ? " - " : "", why ? why : "");
+  power = on;
+}
+
 static void setMode(Mode m, const char *why = nullptr) {
   if ((m == AUTO || m == FOLLOW) && !imuOk) {
     both("%s recusado: IMU indisponivel\r\n", MODE_NAME[m]); return;
@@ -128,8 +137,11 @@ static void setMode(Mode m, const char *why = nullptr) {
     followF[0] = filt.roll - zeroOff[0]; followF[1] = filt.pitch - zeroOff[1];   // parte de onde está
     lastFollowMs = millis();
   }
-  if (m == OFF && why && (strstr(why, "angulo") || strstr(why, "IMU")))
+  if (m == OFF && why && (strstr(why, "angulo") || strstr(why, "IMU"))) {
     faultUntil = millis() + 5000;          // sinaliza o erro durante 5 s
+    setPower(false, why);                  // corte de segurança
+  }
+  if (m != OFF && !power) setPower(true, "modo ativo");
   both("modo %s%s%s\r\n", MODE_NAME[m], why ? " - " : "", why ? why : "");
 }
 
@@ -163,14 +175,15 @@ static void status() {
   both("trim %.1f %.1f | dir %+.0f %+.0f\r\n", trim[0], trim[1], dir[0], dir[1]);
   both("zero %.2f %.2f | vel %.0f g/s | zona morta %.2f\r\n", zeroOff[0], zeroOff[1], slewDegS, deadband);
   both("feedforward r %.2f p %.2f | arranque %s\r\n", ffGain[0], ffGain[1], MODE_NAME[startMode]);
-  both("servo r %lu us  p %lu us\r\n", servos.us(0), servos.us(1));
+  both("servo r %lu us  p %lu us | alimentacao %s\r\n", servos.us(0), servos.us(1),
+       power ? "LIGADA" : "CORTADA");
 }
 
 static void help() {
   both("? h | m 0/1/2/3 | sp r p | f r p | g r/p/b kp ki kd | u r/p deg\r\n");
   both("t r/p deg | inv r/p | a x | c | s | r | l | flip | gs x/y\r\n");
   both("z | z 0 | v deg/s | db deg | ff r/p/b k\r\n");
-  both("lt | sm 0/2 | save | load | cfg reset\r\n");
+  both("lt | sm 0/2 | save | load | cfg reset | pw 0/1\r\n");
 }
 
 // ---------------- parser de comandos ----------------
@@ -311,6 +324,9 @@ static void handleCommand(String line) {
     startMode = (t[1] == "2") ? AUTO : OFF;
     both("modo de arranque: %s (gravar com save)\r\n", MODE_NAME[startMode]);
   }
+  else if (t[0] == "pw" && n == 2 && (t[1] == "0" || t[1] == "1")) {
+    setPower(t[1] == "1", "comando");
+  }
   else if (t[0] == "save" && n == 1) {
     both("a gravar na flash...\r\n");
     cfgSave();
@@ -435,6 +451,9 @@ static void cfgErase() {
 }
 
 void setup() {
+  // relé aberto logo no início: servos sem alimentação até haver PWM estável
+  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, RELAY_ACTIVE_HIGH ? LOW : HIGH);
   pinMode(LED_BUILTIN, OUTPUT);
   sled.begin();
   Serial.begin(115200);
@@ -464,6 +483,8 @@ void setup() {
     both("ERRO: GY-85 nao responde\r\n");
   }
   both(cfgOk ? "Configuracao gravada carregada\r\n" : "Sem configuracao gravada (valores do codigo)\r\n");
+  setPower(true, "arranque");              // PWM já está na posição de repouso
+  delay(200);
   if (startMode == AUTO && imuOk) setMode(AUTO, "arranque");
   else both("modo OFF. Enviar 'h' para ajuda.\r\n");
 }

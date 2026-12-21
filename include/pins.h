@@ -24,6 +24,11 @@
 #define LED_RED_PIN PE11        // D5
 #define STATUS_LED_ACTIVE_LOW 0 // 1 se for LED bicolor de ânodo comum (comum ao 3V3)
 
+// --- Relé de corte da alimentação dos servos (módulo KY-019, conector CN9) ---
+// S -> A1, + -> 5V, - -> GND. Contacto: +5 V da fonte -> COM, NO -> V+ dos servos
+#define RELAY_PIN PC0           // A1
+#define RELAY_ACTIVE_HIGH 1     // 1: relé fecha com nível alto
+
 // --- Parâmetros dos servos ---
 #define SERVO_PERIOD_US 20000 // 50 Hz
 // Curso completo do MG996R: 500-2500 us ~ 0-180 graus reais
