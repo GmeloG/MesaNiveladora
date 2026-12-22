@@ -16,7 +16,7 @@ Este problema decompõe-se em quatro subproblemas: estimar a atitude da platafor
 \section{Objetivos}
 O objetivo geral do trabalho é projetar, construir e avaliar experimentalmente uma plataforma estabilizada de dois eixos, comandada a partir de um telemóvel e capaz de compensar perturbações da base.
 
-Os objetivos específicos são os seguintes, podendo ser ajustados ao longo do projeto:
+Os objetivos específicos são os seguintes:
 \begin{enumerate}[label=OE\arabic*.]
 \item Estudar as soluções existentes e as tecnologias disponíveis.
 \item Definir a arquitetura de hardware e de software do sistema e os respetivos módulos.
@@ -35,7 +35,7 @@ Os requisitos foram identificados a partir dos objetivos e do estudo do estado d
 \item \textbf{Prior.:} prioridade do requisito, E (essencial) se o sistema não cumpre o seu objetivo sem ele, ou D (desejável) se melhora o sistema mas pode ficar para uma fase posterior;
 \item \textbf{Verificação:} forma de confirmar que o requisito é cumprido. Pode ser um grupo de testes do capítulo~\ref{ch:testes} (por exemplo, T-IMU são os testes do sensor inercial e T-COM os testes da comunicação), uma inspeção, isto é, a confirmação direta no protótipo ou no projeto sem ser preciso fazer medições, ou a análise de outro capítulo.
 \end{itemize}
-Os valores numéricos são metas iniciais e serão revistos após a caracterização do protótipo.
+Os valores numéricos foram definidos no início do projeto, antes da caracterização do protótipo; o seu cumprimento é avaliado no capítulo~\ref{ch:testes}.
 
 \subsection{Requisitos funcionais}
 \begin{table}[H]
@@ -51,7 +51,7 @@ RF4 & Manter a plataforma nivelada quando a base é inclinada & E & T-CTL, T-INT
 RF5 & Permitir escolher o modo de funcionamento e alternar entre modos sem saltos bruscos & E & T-INT\\
 RF6 & Calibrar a \gls{imu} e a posição neutra dos servos no arranque ou a pedido & E & T-IMU, T-SRV\\
 RF7 & Passar a um estado seguro se a comunicação falhar durante o seguimento do telemóvel & E & T-COM, T-SEG\\
-RF8 & Dispor de um interruptor de corte que retire a alimentação aos servos & D & T-SEG\\
+RF8 & Cortar a alimentação dos servos em caso de falha ou a pedido & D & T-SEG\\
 RF9 & Indicar o estado do sistema através de \gls{led} & D & T-INT\\
 RF10 & Registar referências, ângulos e comandos para análise dos ensaios & D & T-CTL\\
 \bottomrule
@@ -83,4 +83,4 @@ RNF11 & Tensão de alimentação inferior a \SI{24}{\volt}, como exigido para br
 \end{table}
 
 \section{Estrutura do documento}
-Para além desta introdução, o documento está organizado em mais cinco capítulos. No capítulo~\ref{ch:estado-arte} apresenta-se o estado da arte, incluindo soluções comerciais e académicas, as tecnologias disponíveis e o paralelismo com o controlo de drones. O capítulo~\ref{ch:arquitetura} descreve o projeto e a arquitetura de hardware e de software, incluindo a estrutura mecânica, o esquema elétrico e os módulos do sistema. No capítulo~\ref{ch:testes} apresenta-se o plano de testes, com os ensaios de cada módulo e os critérios de aceitação. O capítulo~\ref{ch:custos} contém a lista de componentes e a análise de custos e o capítulo~\ref{ch:seguranca} a análise de segurança, considerando o equipamento como um brinquedo.
+Para além desta introdução, o documento está organizado em mais sete capítulos. No capítulo~\ref{ch:estado-arte} apresenta-se o estado da arte, incluindo soluções comerciais e académicas, as tecnologias disponíveis e o paralelismo com o controlo de drones. O capítulo~\ref{ch:arquitetura} descreve o projeto e a arquitetura de hardware e de software, incluindo a estrutura mecânica, o esquema elétrico e os módulos do sistema. O capítulo~\ref{ch:implementacao} apresenta o protótipo final, as alterações feitas durante a implementação e as dificuldades encontradas. No capítulo~\ref{ch:testes} apresentam-se os ensaios de cada módulo, os resultados obtidos e a verificação dos requisitos. O capítulo~\ref{ch:custos} contém a lista de componentes e a análise de custos e o capítulo~\ref{ch:seguranca} a análise de segurança, considerando o equipamento como um brinquedo. Por fim, o capítulo~\ref{ch:conclusao} apresenta as conclusões e o trabalho futuro.

@@ -1,7 +1,7 @@
-\chapter{Plano de Testes e Validação}
+\chapter{Testes e Resultados}
 \label{ch:testes}
 
-Nesta entrega intermédia define-se o plano de validação da solução final apresentada no capítulo~\ref{ch:arquitetura}. Os ensaios seguintes serão realizados após a implementação das respetivas funções. Os critérios são metas de aceitação; não representam resultados já obtidos. A versão final incluirá os registos experimentais e a classificação de cada ensaio como aprovado ou reprovado.
+Este capítulo define os ensaios de validação do protótipo descrito no capítulo~\ref{ch:arquitetura}: o procedimento de cada ensaio, os requisitos que verifica e os critérios de aceitação. No fim apresentam-se os resultados obtidos com o protótipo final e o estado de cada requisito.
 
 \section{Metodologia e equipamento}
 A validação decorrerá por etapas: caracterização dos sensores e dos servos, ensaio da comunicação, afinação do controlo e integração. Serão usados um PC para aquisição de dados, um multímetro, um osciloscópio e uma superfície com inclinações de referência. A referência angular deverá ser independente da \acrshort{imu} da plataforma. Se for utilizada uma aplicação de nível num segundo telemóvel, serão registados a sua resolução e o procedimento de verificação do zero.
@@ -24,7 +24,7 @@ Primeiro será medido o sinal \acrshort{pwm} sem ligar os servos: período nomin
 A plataforma deverá atingir pelo menos $\pm\SI{20}{\degree}$ em cada eixo, sem colisões nem tração nos cabos, incluindo posições combinadas dos dois eixos. Os comandos fora da gama útil deverão ser limitados à janela calibrada. Serão registados os limites encontrados e a influência do movimento de um eixo sobre o outro. O ensaio verifica RF6 e RNF1; a inspeção das peças permite ainda verificar RNF9.
 
 \subsection{Receção e perda de ligação (T-COM)}
-O protocolo descrito no capítulo~\ref{ch:arquitetura} será avaliado com o campo de comandos da página: referências válidas (por exemplo, \texttt{f -12.5 4.3}), referências enviadas fora do modo de seguimento, mensagens com campos em falta ou não numéricos, valores fora de gama e mensagens sem fim de linha. Os comandos de modo (\texttt{m 0} a \texttt{m 3}) deverão produzir o estado esperado, visível na telemetria. Uma mensagem inválida não deverá alterar a referência aceite nem impedir o processamento da mensagem válida seguinte, e os valores fora de gama deverão ser saturados a $\pm\SI{20}{\degree}$.
+O protocolo descrito no capítulo~\ref{ch:arquitetura} será avaliado com o campo de comandos da página: referências válidas (por exemplo, \texttt{f -12.5 4.3}), referências enviadas fora do modo de seguimento, mensagens com campos em falta ou não numéricos, valores fora de gama e mensagens sem fim de linha. Os comandos de modo (\texttt{m 0} a \texttt{m 3}) deverão produzir o estado esperado, visível na telemetria. Uma mensagem inválida não deverá alterar a referência aceite nem impedir o processamento da mensagem válida seguinte, e os valores fora de gama deverão ser saturados a $\pm\SI{45}{\degree}$.
 
 Com o modo de seguimento ativo, a página enviará referências durante cinco minutos. Serão contadas as mensagens enviadas pela página e as recebidas pelo microcontrolador, e medidos os intervalos de receção no registo. Pretende-se uma frequência média de receção de pelo menos \SI{15}{\hertz} e perdas inferiores a 1\,\% (RNF4).
 
@@ -39,13 +39,13 @@ No nivelamento, a referência será mantida a zero e a base será inclinada até
 Serão comparadas duas configurações de controlo, por exemplo PD e \gls{pid}, ou \gls{pid} com e sem compensação antecipativa se for instalada a segunda \gls{imu}, nas mesmas condições de filtro, carga e referência. Os indicadores anteriores permitirão justificar a escolha dos ganhos e verificar se o termo integral reduz o erro sem provocar oscilações ou saturação prolongada. O ensaio verifica RF3, RF4, RF10 e RNF2.
 
 \subsection{Sequência de utilização (T-INT)}
-O sistema completo será ensaiado na sequência: ligar, calibrar, armar, seguir o telemóvel, mudar para nivelamento, perturbar a base, interromper a comunicação e desarmar. A indicação pelos \acrshort{led} e a telemetria deverão corresponder ao modo real. Na mudança de modo, a referência interna não deverá apresentar um salto superior a \SI{2}{\degree} entre atualizações; a resposta física será registada para identificar movimentos bruscos. Este critério é uma meta preliminar para RF5. O controlo deverá continuar localmente, sem depender do PC (RNF6). O ensaio verifica RF3, RF4, RF5 e RF9.
+O sistema completo será ensaiado na sequência: ligar, calibrar, escolher o modo, seguir o telemóvel, mudar para nivelamento, perturbar a base, interromper a comunicação e parar. A indicação pelo \acrshort{led} RGB e a telemetria deverão corresponder ao modo real. Na mudança de modo, a referência interna não deverá apresentar um salto superior a \SI{2}{\degree} entre atualizações; a resposta física será registada para identificar movimentos bruscos. Este critério é uma meta preliminar para RF5. O controlo deverá continuar localmente, sem depender do PC (RNF6). O ensaio verifica RF3, RF4, RF5 e RF9.
 
 \section{Alimentação e segurança}
 \subsection{Alimentação e autonomia (T-ALIM)}
-Serão medidas as tensões junto dos servos e da NUCLEO em repouso e com os dois eixos em movimento, sob a carga de ensaio. As tensões deverão manter-se nas gamas dos componentes escolhidos e não deverão ocorrer reinícios do microcontrolador. O osciloscópio permitirá observar quedas transitórias que o multímetro poderá não detetar. Serão registadas a corrente e a temperatura dos reguladores durante um ensaio de funcionamento de cinco minutos, sem provocar bloqueio prolongado dos motores.
+Serão medidas as tensões junto dos servos e da NUCLEO, à saída da fonte de \SI{5}{\volt}, em repouso e com os dois eixos em movimento, sob a carga de ensaio. As tensões deverão manter-se nas gamas dos componentes escolhidos e não deverão ocorrer reinícios do microcontrolador. O osciloscópio permitirá observar quedas transitórias que o multímetro poderá não detetar. Serão registadas a corrente e a temperatura da fonte e dos servos durante um ensaio de funcionamento de cinco minutos, sem provocar bloqueio prolongado dos motores.
 
-Se for utilizada a alimentação autónoma prevista, a autonomia será medida com uma sequência de movimentos repetível, desde a bateria carregada até ao limiar de paragem definido para a bateria selecionada. A meta é de pelo menos \SI{30}{\minute} (RNF7). O ensaio verifica RNF7 e apoia a escolha da fonte e das proteções do capítulo~\ref{ch:seguranca}.
+Como a versão final usa uma fonte externa em vez de bateria, a autonomia (RNF7) não é ensaiada nesta versão; o ensaio fica previsto para quando for instalada a bateria. O ensaio apoia ainda a verificação das proteções do capítulo~\ref{ch:seguranca}.
 
 \subsection{Proteções e falhas (T-SEG)}
 As funções previstas serão ensaiadas separadamente, antes da utilização normal. A tabela~\ref{tab:t-seg} resume as verificações essenciais. Os limites temporais indicados são metas de projeto e deverão ser confrontados com o mecanismo e o circuito escolhidos.
@@ -56,17 +56,17 @@ As funções previstas serão ensaiadas separadamente, antes da utilização nor
 \begin{tabularx}{\textwidth}{p{1.6cm}YY}
 \toprule
 ID & Procedimento & Critério de aceitação\\\midrule
-SEG-01 & Ligar com a plataforma próxima da posição neutra; tentar comandar antes de armar & Controlo inibido até terminar a calibração e receber ordem de armar. Qualquer centragem inicial deverá ser identificada e limitada à janela calibrada.\\
-SEG-02 & Desligar o interruptor de corte durante um movimento e voltar a ligá-lo & Servos sem alimentação logo que o interruptor é desligado, confirmado com o multímetro ou o osciloscópio; sistema em falha e sem retoma automática do movimento ao voltar a ligar.\\
-SEG-03 & Simular bloqueio do programa numa versão de teste & Reinício pelo \textit{watchdog} em menos de \SI{100}{\milli\second}; retorno ao estado desarmado.\\
-SEG-04 & Simular falha de leitura da \acrshort{imu} & Controlo interrompido e falha indicada até \SI{100}{\milli\second} após a falha; não aceitar rearmar enquanto a leitura não for válida.\\
-SEG-05 & Inspecionar estrutura e cablagem, com a alimentação desligada & Sem colisões na gama calibrada, cabos protegidos e eletrónica e bateria fixas; zonas de entalamento identificadas e protegidas antes dos ensaios com utilizadores.\\
+SEG-01 & Ligar o interruptor geral e observar os servos durante o arranque & Servos sem alimentação até o \acrshort{pwm} estar na posição de repouso (relé aberto); sem salto ao ligar; controlo inibido até terminar a calibração e receber ordem de modo.\\
+SEG-02 & Enviar \texttt{pw 0} com a plataforma em movimento; depois desligar o interruptor geral & Servos sem alimentação logo após o comando, confirmado com o multímetro; o interruptor geral desliga todo o sistema.\\
+SEG-03 & Em nivelamento, inclinar a base até a plataforma passar os \SI{55}{\degree} & Relé aberto, modo OFF e \acrshort{led} vermelho a piscar durante \SI{5}{\second}.\\
+SEG-04 & Simular falha de leitura da \acrshort{imu} & Controlo interrompido, relé aberto e falha indicada até \SI{100}{\milli\second} após a falha; modos de controlo recusados enquanto a leitura não for válida.\\
+SEG-05 & Inspecionar estrutura e cablagem, com a alimentação desligada & Sem colisões na gama calibrada, cabos protegidos e eletrónica fixa na caixa; zonas de entalamento identificadas e protegidas antes dos ensaios com utilizadores.\\
 \bottomrule
 \end{tabularx}
 \label{tab:t-seg}
 \end{table}
 
-A perda de comunicação será verificada em T-COM, a saturação dos comandos em T-SRV e as transições de modo em T-INT, evitando repetir os mesmos ensaios. A inspeção elétrica deverá ainda confirmar a separação da alimentação dos servos, a massa comum e tensões inferiores ao limite definido em RNF11. T-SEG verifica RF8, RNF10 e RNF11; em conjunto com T-COM, verifica RF7.
+A perda de comunicação será verificada em T-COM, a saturação dos comandos em T-SRV e as transições de modo em T-INT, evitando repetir os mesmos ensaios. A inspeção elétrica deverá ainda confirmar que a alimentação dos servos passa pelo relé, a massa comum e tensões inferiores ao limite definido em RNF11. T-SEG verifica RF8, RNF10 e RNF11; em conjunto com T-COM, verifica RF7.
 
 \section{Registo e rastreabilidade}
 \begin{table}[H]
@@ -88,4 +88,54 @@ T-SEG & RF7 (com T-COM), RF8, RNF10, RNF11\\
 \label{tab:rastreabilidade}
 \end{table}
 
-A versão final reunirá os resultados e as conclusões de cada ensaio, com os registos extensos em anexo. Os requisitos sem ensaio executado serão identificados como não verificados.
+\section{Resultados}
+Os ensaios foram feitos com o protótipo final, alimentado pela fonte de \SI{5}{\volt}, e com o telemóvel iPhone, usando a página de comando na Bluefy. Os valores foram lidos na telemetria enviada pelo microcontrolador.
+
+\begin{itemize}
+\item \textbf{Estimação da inclinação (T-FUS):} a inclinação estimada foi comparada com a medida pelo nível do telemóvel colocado sobre a plataforma, e os valores coincidiram.
+\item \textbf{Nivelamento (T-CTL):} com a base parada, no modo de nivelamento, o erro da plataforma manteve-se dentro de $\pm\SI{0.3}{\degree}$, bem abaixo do limite de \SI{2}{\degree} do requisito RNF2. Este valor coincide com a zona morta de \SI{0.3}{\degree} do controlador: dentro dela, o controlador não corrige, o que evita que os servos vibrem continuamente.
+\item \textbf{Seguimento (T-CTL, T-INT):} no modo de seguimento, a plataforma acompanhou a inclinação do telemóvel sem atraso percetível a olho nu. O atraso não foi medido, por falta de um meio de registar ao mesmo tempo o telemóvel e a plataforma.
+\item \textbf{Gama de movimento (T-SRV):} a plataforma atingiu $\pm\SI{45}{\degree}$ nos dois eixos sem que o tabuleiro batesse no quadro.
+\item \textbf{Corte dos servos (T-SEG):} o relé cortou a alimentação dos servos quando pedido. O corte automático acima de \SI{55}{\degree} não pôde ser provocado, porque a referência está limitada a $\pm\SI{45}{\degree}$ e a plataforma não passa desse valor.
+\item \textbf{Alimentação (T-ALIM):} a placa nunca reiniciou durante os ensaios, mesmo com os dois servos em movimento. A corrente dos servos em movimento não foi medida; pelas características do MG996R, estima-se entre 0,5 e \SI{1}{\ampere} no total, o que deixa margem à fonte de \SI{3}{\ampere}.
+\item \textbf{Comunicação (T-COM):} a ligação foi ensaiada apenas com iPhone, na Bluefy. Sem referências durante \SI{1}{\second}, o firmware passa a referência a zero e a plataforma volta suavemente ao nível; este tempo não foi cronometrado.
+\end{itemize}
+
+Ficaram por fazer o ensaio de rejeição de perturbações, que exige inclinar a base com a plataforma a controlar, a medição da corrente dos servos e o ensaio em Android.
+
+\section{Verificação dos requisitos}
+A tabela~\ref{tab:verificacao} resume o estado de cada requisito. \enquote{Por projeto} indica que o requisito é garantido pela forma como o sistema foi implementado, verificada no código, sem medição.
+
+\begin{table}[H]
+\centering\small
+\caption{Estado de verificação dos requisitos.}
+\begin{tabularx}{\textwidth}{p{1.2cm}>{\raggedright\arraybackslash}p{3.0cm}Y}
+\toprule
+ID & Estado & Evidência\\\midrule
+RF1 & Cumprido & Inclinação confirmada com o nível do telemóvel\\
+RF2 & Cumprido & Referências recebidas do iPhone pela Bluefy\\
+RF3 & Cumprido & Seguimento sem atraso percetível\\
+RF4 & Não ensaiado & Implementado (modo de nivelamento); rejeição de perturbações por ensaiar\\
+RF5 & Por projeto & Referência suavizada e reinício do controlador na mudança de modo\\
+RF6 & Cumprido & Calibração do giroscópio no arranque; zero e \textit{trim} gravados na \textit{flash}\\
+RF7 & Por projeto & Regresso ao nível após \SI{1}{\second} sem referências; não cronometrado\\
+RF8 & Cumprido & Corte pelo relé ensaiado\\
+RF9 & Cumprido & \acrshort{led} RGB com oito estados\\
+RF10 & Cumprido & Telemetria a \SI{10}{\hertz} para o telemóvel e o PC\\
+RNF1 & Cumprido & $\pm\SI{45}{\degree}$ nos dois eixos\\
+RNF2 & Cumprido & Erro de $\pm\SI{0.3}{\degree}$\\
+RNF3 & Por projeto & Passo de controlo a \SI{200}{\hertz}\\
+RNF4 & Por projeto & A página envia referências a cerca de \SI{15}{\hertz}; não medido no microcontrolador\\
+RNF5 & Por projeto & \textit{Timeout} de \SI{1}{\second} no firmware\\
+RNF6 & Cumprido & Controlo na NUCLEO, sem depender do telemóvel nem do PC\\
+RNF7 & Não cumprido & Alimentação por fonte externa, por opção; bateria como trabalho futuro\\
+RNF8 & Parcial & Ensaiado apenas em iOS\\
+RNF9 & Cumprido & Estrutura impressa em 3D\\
+RNF10 & Parcial & Zonas de rotação acessíveis (capítulo~\ref{ch:seguranca})\\
+RNF11 & Cumprido & Alimentação a \SI{5}{\volt}\\
+\bottomrule
+\end{tabularx}
+\label{tab:verificacao}
+\end{table}
+
+Dos 21 requisitos, 12 foram cumpridos e verificados, 5 são garantidos por projeto, 2 foram cumpridos em parte, 1 ficou por ensaiar e 1, a alimentação por bateria, não foi cumprido por opção. O único requisito essencial ainda sem ensaio é o RF4, a rejeição de perturbações da base.

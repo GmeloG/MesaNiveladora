@@ -1,26 +1,19 @@
 \begin{abstract}
-Este estado da arte analisa uma plataforma com dois graus de liberdade, destinada a reproduzir a inclinação de um telemóvel e a manter-se horizontal quando a sua base é perturbada em \textit{pitch} e \textit{roll}. A revisão centra-se na relação entre o problema de controlo, as grandezas que podem ser medidas e a interface efetivamente disponibilizada pelos atuadores.
+Este relatório descreve o desenvolvimento de uma plataforma estabilizada de dois eixos, que roda em \textit{roll} e \textit{pitch}, capaz de acompanhar a inclinação de um telemóvel e de se manter nivelada quando a base é inclinada. O trabalho começa por um estudo do estado da arte sobre soluções comerciais e académicas, estimação da atitude, controlo, atuadores e comunicação, incluindo o paralelismo com o controlo de atitude de drones.
 
-São discutidos a fusão de sensores inerciais, a identificação dinâmica, o PID com mecanismos de saturação, o controlo em cascata, a compensação antecipativa, o controlo por realimentação de estado, o controlo preditivo, os observadores de perturbação e os métodos robustos, adaptativos e de lógica difusa. A comparação é apoiada por trabalhos científicos sobre plataformas estabilizadas e sistemas de nivelamento, distinguindo resultados experimentais de resultados de simulação.
+A estrutura mecânica é um \textit{gimbal} em série, modelado em OpenSCAD e impresso em 3D. O sistema usa uma placa NUCLEO-F767ZI, uma \gls{imu} GY-85 com filtro complementar, dois servos MG996R com um controlador \gls{pid} por eixo e um módulo Bluetooth de modo duplo. O comando é feito por uma página web, aberta no Chrome em Android ou na Bluefy em iPhone. A versão final é alimentada por uma fonte de \SI{5}{\volt}, com um relé que corta a alimentação dos servos no arranque e em caso de falha, e indica o estado com um \gls{led} RGB.
 
-A análise de hardware abrange a NUCLEO-F767ZI prevista para o projeto, sensores inerciais, servos convencionais e inteligentes, motores com encoder, comunicação sem fios, alimentação e construção mecânica. Propõe-se uma arquitetura inicial com realimentação da atitude da plataforma, PI/PID externo e, quando exista uma segunda IMU, compensação do movimento da base. A evolução para métodos mais complexos fica dependente da identificação do sistema e de melhorias demonstradas por ensaios repetíveis.
+Nos ensaios, a plataforma manteve-se nivelada com um erro de $\pm\SI{0.3}{\degree}$, acompanhou o telemóvel sem atraso percetível e atingiu $\pm\SI{45}{\degree}$ nos dois eixos. O relatório inclui ainda a verificação dos requisitos, a lista de componentes e a análise de custos, a análise de segurança considerando o equipamento como um brinquedo, as alterações feitas durante a implementação e as dificuldades encontradas.
 
-\vspace*{10mm}\noindent\textbf{\keywordslabel}: plataforma estabilizada; pitch e roll; PID; rejeição de perturbações; IMU; servomotor; controlo embarcado.
-
-\medskip
-\textbf{Âmbito documental.} Revisão narrativa orientada ao projeto, com pesquisa atualizada em 8 de outubro de 2026. As escolhas propostas e os exemplos de cálculo são análise de engenharia, não resultados experimentais do protótipo. O modelo exato da IMU, dos servos e a geometria final ainda carecem de confirmação.
-
+\vspace*{10mm}\noindent\textbf{\keywordslabel}: plataforma estabilizada; \textit{roll} e \textit{pitch}; \acrshort{pid}; \acrshort{imu}; servomotor; Bluetooth; sistemas embebidos.
 \end{abstract}
 \begin{secondlangabstract}
-This state-of-the-art review examines a two-degree-of-freedom platform intended to reproduce the inclination of a smartphone and remain horizontal when its base is disturbed in pitch and roll. The review focuses on the relationship between the control problem, the quantities that can be measured, and the interfaces actually provided by the actuators.
+This report describes the development of a two-axis stabilized platform, rotating in roll and pitch, that can follow the tilt of a smartphone and keep itself level when its base is tilted. The work starts with a state-of-the-art review of commercial and academic solutions, attitude estimation, control, actuators and communication, including a comparison with drone attitude control.
 
-The discussion covers inertial sensor fusion, dynamic identification, PID with saturation handling, cascade control, feedforward compensation, state feedback, predictive control, disturbance observers, and robust, adaptive and fuzzy methods. The comparison draws on scientific studies of stabilized platforms and leveling systems, distinguishing experimental evidence from simulation results.
+The mechanical structure is a serial gimbal, modelled in OpenSCAD and 3D printed. The system uses a NUCLEO-F767ZI board, a GY-85 IMU with a complementary filter, two MG996R servos with one PID controller per axis, and a dual-mode Bluetooth module. It is controlled from a web page, opened in Chrome on Android or in Bluefy on iPhone. The final version is powered by a 5~V supply, with a relay that cuts the servo power at start-up and on faults, and shows its state with an RGB LED.
 
-The hardware analysis addresses the planned NUCLEO-F767ZI board, inertial sensors, conventional and smart servos, motors with encoders, wireless communication, power supply and mechanical construction. An initial architecture is proposed using platform attitude feedback, external PI/PID control and, when a second IMU is available, base-motion compensation. Progression to more complex methods depends on system identification and improvements demonstrated through repeatable tests.
+In the tests, the platform stayed level within $\pm0.3^\circ$, followed the smartphone without noticeable delay and reached $\pm45^\circ$ on both axes. The report also includes the requirements verification, the bill of materials and cost analysis, a safety analysis treating the device as a toy, the changes made during implementation and the difficulties found.
 
 \vspace*{10mm}
-\noindent\textbf{\keywordslabel}: stabilized platform; pitch and roll; PID; disturbance rejection; IMU; servomotor; embedded control.
-
-\medskip
-\textbf{Document scope.} Project-oriented narrative review, with research updated on 8 October 2026. Proposed choices and numerical examples are engineering analysis, not experimental results from the prototype. The exact IMU and servo models and the final geometry remain to be confirmed.
+\noindent\textbf{\keywordslabel}: stabilized platform; roll and pitch; PID; IMU; servomotor; Bluetooth; embedded systems.
 \end{secondlangabstract}

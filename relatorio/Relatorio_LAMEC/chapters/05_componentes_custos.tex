@@ -1,12 +1,12 @@
 \chapter{Lista de Componentes e Análise de Custos}
 \label{ch:custos}
 
-\section{Orçamento da solução prevista}
-A tabela~\ref{tab:bom} reúne os componentes previstos para a solução final. Os preços com referência bibliográfica são os valores recolhidos para o relatório em novembro de 2026; os restantes são estimativas, assinaladas com (E). O orçamento é preliminar: a seleção dos reguladores e das proteções será confirmada após a medição do consumo dos dois servos. Não se apresenta ainda um custo de aquisição efetivo.
+\section{Lista de componentes}
+A tabela~\ref{tab:bom} reúne os componentes do protótipo final. Os preços com referência bibliográfica são os valores recolhidos em novembro de 2026; os restantes são estimativas, assinaladas com (E). Em relação ao orçamento da fase de projeto, saíram a bateria LiPo, os dois reguladores, o interruptor de dois polos e o fusível, e entraram a fonte de \SI{5}{\volt}, o relé, o \acrshort{led} RGB e a placa de ligações.
 
 \begin{table}[H]
 \centering\small
-\caption{Orçamento preliminar dos componentes.}
+\caption{Lista de componentes e custo do protótipo final.}
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm}cYrr}
 \toprule
 Componente & Qtd. & Base do preço & Unit. (€) & Total (€)\\\midrule
@@ -14,45 +14,43 @@ NUCLEO-F767ZI & 1 & TME \cite{tmenucleo}, sem IVA & 35,00 & 35,00\\
 Módulo GY-85 & 1 & Hobby Electronica \cite{gy85} & 20,95 & 20,95\\
 Módulo Bluetooth HM-12 & 1 & Bot'n Roll \cite{hm12} & 12,90 & 12,90\\
 Servo MG996R & 2 & Waveshare \cite{waveshareMG996R} & 4,60 & 9,20\\
-Bateria LiPo 2S, \SI{2200}{\milli\ampere\hour} & 1 & (E) & 20,00 & 20,00\\
-Regulador dos servos, \SI{6}{\volt}, $\geq\SI{5}{\ampere}$ & 1 & (E), modelo por selecionar & 10,00 & 10,00\\
-Regulador da eletrónica, \SI{5}{\volt} & 1 & (E) & 4,00 & 4,00\\
-Interruptor DPST (corte dos servos) & 1 & (E) & 5,00 & 5,00\\
-Fusível e porta-fusível & 1 & (E), calibre por selecionar & 2,00 & 2,00\\
+Fonte de alimentação \SI{5}{\volt}, \SI{3}{\ampere} & 1 & (E) & 8,00 & 8,00\\
+Módulo relé KY-019 & 1 & (E) & 2,50 & 2,50\\
 Interruptor geral & 1 & (E) & 1,00 & 1,00\\
-Condensador, resistências e \acrshort{led} & 1 lote & (E) & 2,00 & 2,00\\
+Condensador, resistências e \acrshort{led} RGB & 1 lote & (E) & 2,00 & 2,00\\
+Placa de ligações (\textit{breadboard}) & 1 & (E) & 4,00 & 4,00\\
 Filamento PLA, cerca de \SI{400}{\gram} & 1 lote & (E) & 8,00 & 8,00\\
 Parafusos, porcas e anilhas & 1 lote & (E) & 8,00 & 8,00\\
 Cabos e conectores & 1 lote & (E) & 5,00 & 5,00\\
 \midrule
-\multicolumn{4}{l}{\textbf{Total}} & \textbf{143,05}\\
+\multicolumn{4}{l}{\textbf{Total}} & \textbf{116,55}\\
 \bottomrule
 \end{tabularx}
 \label{tab:bom}
 \end{table}
 
-As reservas de 10~€, 5~€ e 2~€ para o regulador dos servos, o interruptor de corte e o fusível são estimativas de planeamento, sem cotação de modelos selecionados. A corrente nominal dos contactos do interruptor terá de ser adequada à corrente de pico dos dois servos. A capacidade de corrente do regulador será verificada em T-ALIM, sem depender de uma limitação por software para compensar uma fonte insuficiente.
+O custo total estimado é de cerca de 117~€, menos 26,50~€ do que os 143,05~€ previstos na fase de projeto. A diferença resulta sobretudo da troca da bateria e dos reguladores por uma fonte externa. A NUCLEO está cotada sem IVA, pelo que o valor não deve ser lido como preço final com impostos.
 
-O equipamento de laboratório e o telemóvel não estão incluídos. Também ficam fora do subtotal o carregador balanceado e os acessórios de carga da LiPo, caso tenham de ser adquiridos. As estimativas anteriores de 25~€ para o carregador e 8~€ para um saco de proteção elevariam a previsão a 176,05~€, antes dos ajustes fiscais e de transporte. A disponibilidade de um carregador adequado deverá ser confirmada antes dos ensaios autónomos.
+O equipamento de laboratório, a impressora 3D e o telemóvel não estão incluídos. A bateria, prevista como melhoria futura, acrescentaria a bateria propriamente dita, o carregador e o circuito de proteção (cerca de 20~€, 25~€ e 5~€, respetivamente, pelas estimativas da fase de projeto).
 
-\section{Distribuição e limitações da estimativa}
-A figura~\ref{fig:custos} mostra a distribuição do orçamento por função.
+\section{Análise de custos}
+A figura~\ref{fig:custos} mostra a distribuição do custo por função.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[x=0.11cm]
-\foreach \lab/\val/\txt/\pos in {Alimentação e segurança/44.00/{44,00\,€ (30,8\,\%)}/0, Processamento/35.00/{35,00\,€ (24,5\,\%)}/1, Mecânica e cablagem/21.00/{21,00\,€ (14,7\,\%)}/2, Sensores/20.95/{20,95\,€ (14,6\,\%)}/3, Comunicação/12.90/{12,90\,€ (9,0\,\%)}/4, Atuação/9.20/{9,20\,€ (6,4\,\%)}/5}{
+\foreach \lab/\val/\txt/\pos in {Processamento/35.00/{35,00\,€ (30,0\,\%)}/0, Mecânica e cablagem/25.00/{25,00\,€ (21,4\,\%)}/1, Sensores/20.95/{20,95\,€ (18,0\,\%)}/2, Alimentação e segurança/13.50/{13,50\,€ (11,6\,\%)}/3, Comunicação/12.90/{12,90\,€ (11,1\,\%)}/4, Atuação/9.20/{9,20\,€ (7,9\,\%)}/5}{
   \node[anchor=east, font=\small] at (0,-\pos*0.7) {\lab};
   \fill[blue!45] (0.5,-\pos*0.7-0.25) rectangle (0.5+\val,-\pos*0.7+0.25);
   \node[anchor=west, font=\small] at (1+\val,-\pos*0.7) {\txt};
 }
 \end{tikzpicture}
-\caption{Distribuição do orçamento por função (total de 143,05\,€).}
+\caption{Distribuição do custo por função (total de 116,55\,€).}
 \label{fig:custos}
 \end{figure}
 
-O grupo de alimentação e segurança inclui a bateria, os dois reguladores, o interruptor de corte, o fusível, o interruptor geral e o lote de componentes elétricos auxiliares. A separação torna explícito o custo das proteções e da fonte dos servos. A NUCLEO é o componente individual mais caro, mas a sua utilização evita, nesta fase, o projeto e fabrico de uma placa própria.
+O grupo de alimentação e segurança inclui a fonte, o relé, o interruptor geral e o lote de componentes elétricos auxiliares; o de mecânica e cablagem inclui o filamento, os parafusos, os cabos e a placa de ligações. A NUCLEO é o componente individual mais caro e representa quase um terço do total, mas a sua utilização evitou o projeto e fabrico de uma placa própria. Como se viu no estado da arte, um microcontrolador mais simples chegaria para um filtro complementar e dois \gls{pid}, pelo que uma versão de produção poderia custar bastante menos.
 
-Uma segunda \gls{imu} não está incluída: a compensação antecipativa é uma possibilidade de evolução, a avaliar apenas se os ensaios de controlo justificarem essa alteração. Outro GY-85 com o preço de referência da tabela acrescentaria 20,95~€, levando o subtotal a 164,00~€.
+Uma segunda \gls{imu}, na base, não está incluída: a compensação antecipativa implementada usa a própria referência e não precisa dela. Outro GY-85 com o preço de referência da tabela acrescentaria 20,95~€, levando o total a 137,50~€.
 
-Este orçamento serve para estimar os recursos necessários à conclusão do protótipo. A comparação com um limite de despesa só deverá ser feita se esse limite for formalmente definido nos requisitos. Custos de desenvolvimento, mão de obra e eventual avaliação de conformidade de um produto comercial não fazem parte desta estimativa académica.
+Custos de desenvolvimento, mão de obra e eventual avaliação de conformidade de um produto comercial não fazem parte desta estimativa académica.
