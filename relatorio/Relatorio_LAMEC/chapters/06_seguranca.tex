@@ -60,7 +60,7 @@ Seguindo o método da EN ISO 12100, identificaram-se os perigos da plataforma e 
 \toprule
 Perigo & Medidas previstas & Verificação\\\midrule
 Entalamento e colisão & Janela angular calibrada, cabos fora das articulações, proteção das zonas de rotação acessíveis e corte dos servos pelo relé. & T-SRV e SEG-05: inspeção da gama completa, incluindo posições combinadas.\\
-Movimento inesperado & Arranque desligado, relé aberto até o \acrshort{pwm} estar estável, ordem explícita de modo, transições de referência suaves e indicação do modo pelo \acrshort{led}. & SEG-01 e T-INT: arranque, mudanças de modo e paragem.\\
+Movimento inesperado & Arranque desligado, relé aberto até o \acrshort{pwm} estar estável, ordem explícita de modo, transições de referência suaves e indicação do modo pelo \acrshort{led}. & SEG-01 e T-CTL: arranque, mudanças de modo e paragem.\\
 Perda de comunicação ou do sensor & Deteção de referências em falta e regresso controlado ao nível; falha da \acrshort{imu} interrompe o controlo e abre o relé. & T-COM e SEG-04: medir a reação a cada falha separadamente.\\
 Bloqueio do programa ou inclinação excessiva & Corte por software acima de \SI{55}{\degree}; interruptor geral, independente do software, para desligar tudo. & SEG-02 e SEG-03.\\
 Sobrecorrente e aquecimento & Fonte com corrente suficiente, condensador junto aos servos, condutores dimensionados e limites de curso e de velocidade dos servos. & T-ALIM: tensão, corrente, temperatura e ausência de reinícios.\\
@@ -85,3 +85,5 @@ As medidas anteriores traduzem-se nas seguintes funções, verificadas pelos tes
 \item \textbf{Proteção mecânica:} eletrónica fechada numa caixa aparafusada.
 \end{itemize}
 
+\section{Síntese}
+Com alimentação a \SI{5}{\volt}, eletrónica fechada e corte dos servos pelo relé, o protótipo cumpre os requisitos elétricos de base de um brinquedo. Para chegar a um produto, faltam proteger as zonas de rotação acessíveis, usar um transformador para brinquedos e acrescentar um fusível; estas melhorias estão incluídas no trabalho futuro.

@@ -58,6 +58,7 @@ A alteração com mais impacto foi a da alimentação. A fonte externa retira au
 A gravação da configuração na \textit{flash} também se revelou importante na prática. Sem ela, era preciso repetir a afinação dos sentidos, do zero e do \textit{trim} sempre que a placa era ligada.
 
 \section{Dificuldades encontradas}
+As três dificuldades seguintes foram as que mais tempo exigiram durante a implementação e explicam várias das alterações da tabela~\ref{tab:melhorias}.
 
 \subsection{Bluetooth no iPhone}
 A ideia inicial era comandar a plataforma a partir de uma página web, para não ter de desenvolver uma aplicação nativa. No Android isso funciona no Chrome, mas o Safari do iPhone não suporta Web Bluetooth. A solução foi abrir a página na Bluefy, um navegador para iOS que implementa essa interface \cite{bluefy}. Isto obrigou a publicar a página por HTTPS, a indicar o identificador completo do serviço \texttt{FFE0} do módulo (o iOS não aceitava a forma abreviada) e a pedir explicitamente autorização para ler os sensores de orientação, que no iOS só é dada depois de um toque do utilizador. Por isso a página tem botões separados para ligar o Bluetooth, procurar o serviço \texttt{FFE0} e ativar os sensores.
@@ -69,3 +70,6 @@ A posição de nível também não coincidia exatamente com o centro dos servos,
 
 \subsection{Alimentação dos servos}
 Ao ligar o sistema, os servos MG996R recebiam energia antes de o microcontrolador gerar o sinal \acrshort{pwm} e davam um salto até uma posição qualquer, o que é perigoso com a mão perto da plataforma. Além disso, os picos de corrente dos dois servos a moverem-se em simultâneo podem fazer descer a tensão comum à eletrónica. A solução foi colocar o relé na alimentação dos servos, fechando-o apenas depois de o \acrshort{pwm} estar na posição de repouso, juntar um condensador de \SI{1000}{\micro\farad} junto aos servos, usar uma fonte de pelo menos \SI{3}{\ampere} e limitar a velocidade dos servos em software, o que reduz também os picos de corrente.
+
+\section{Síntese}
+O protótipo foi construído com a mecânica projetada, sem alterações ao modelo, e com uma eletrónica mais simples do que a prevista: fonte externa em vez de bateria e relé em vez de interruptor de corte. As dificuldades encontradas, no Bluetooth do iPhone, na coerência dos sentidos dos eixos e na alimentação dos servos, foram resolvidas e deram origem a funções que ficaram no sistema final, como a gravação da configuração na \textit{flash} e o arranque com os servos sem alimentação. O capítulo seguinte avalia este protótipo face aos requisitos.

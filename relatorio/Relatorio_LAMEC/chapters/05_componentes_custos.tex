@@ -1,35 +1,39 @@
 \chapter{Lista de Componentes e Análise de Custos}
 \label{ch:custos}
 
+Este capítulo apresenta os componentes usados no protótipo final e o respetivo custo, e compara-o com o orçamento da fase de projeto.
+
 \section{Lista de componentes}
-A tabela~\ref{tab:bom} reúne os componentes do protótipo final. Os preços com referência bibliográfica são os valores recolhidos em novembro de 2026; os restantes são estimativas, assinaladas com (E). Em relação ao orçamento da fase de projeto, saíram a bateria LiPo, os dois reguladores, o interruptor de dois polos e o fusível, e entraram a fonte de \SI{5}{\volt}, o relé, o \acrshort{led} RGB e a placa de ligações.
+A tabela~\ref{tab:bom} reúne os componentes do protótipo final e indica a origem de cada um. A maior parte do material foi reutilizada, porque já estava disponível; foram comprados apenas o filamento, à Bambu Lab, a placa de ligações e os componentes auxiliares, à Mauser, e os cabos, à Amazon. Como não há faturas destas compras, todos os valores são preços de referência: os que têm citação foram consultados nas lojas indicadas em novembro de 2026 e os restantes, assinalados com (E), são estimativas para componentes genéricos. Para o material reutilizado, o valor indica quanto custaria comprá-lo. Em relação ao orçamento da fase de projeto, saíram a bateria LiPo, os dois reguladores, o interruptor de dois polos e o fusível, e entraram a fonte de \SI{5}{\volt}, o relé, o \acrshort{led} RGB e a placa de ligações.
 
 \begin{table}[H]
 \centering\small
 \caption{Lista de componentes e custo do protótipo final.}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm}cYrr}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.9cm}c>{\raggedright\arraybackslash}p{1.9cm}Yrr}
 \toprule
-Componente & Qtd. & Base do preço & Unit. (€) & Total (€)\\\midrule
-NUCLEO-F767ZI & 1 & TME \cite{tmenucleo}, sem IVA & 35,00 & 35,00\\
-Módulo GY-85 & 1 & Hobby Electronica \cite{gy85} & 20,95 & 20,95\\
-Módulo Bluetooth HM-12 & 1 & Bot'n Roll \cite{hm12} & 12,90 & 12,90\\
-Servo MG996R & 2 & Waveshare \cite{waveshareMG996R} & 4,60 & 9,20\\
-Fonte de alimentação \SI{5}{\volt}, \SI{3}{\ampere} & 1 & (E) & 8,00 & 8,00\\
-Módulo relé KY-019 & 1 & (E) & 2,50 & 2,50\\
-Interruptor geral & 1 & (E) & 1,00 & 1,00\\
-Condensador, resistências e \acrshort{led} RGB & 1 lote & (E) & 2,00 & 2,00\\
-Placa de ligações (\textit{breadboard}) & 1 & (E) & 4,00 & 4,00\\
-Filamento PLA, cerca de \SI{400}{\gram} & 1 lote & (E) & 8,00 & 8,00\\
-Parafusos, porcas e anilhas & 1 lote & (E) & 8,00 & 8,00\\
-Cabos e conectores & 1 lote & (E) & 5,00 & 5,00\\
+Componente & Qtd. & Origem & Fornecedor / base do preço & Unit. (€) & Total (€)\\\midrule
+NUCLEO-F767ZI & 1 & Reutilizado & TME \cite{tmenucleo}, sem IVA & 35,00 & 35,00\\
+Módulo GY-85 & 1 & Reutilizado & Hobby Electronica \cite{gy85} & 20,95 & 20,95\\
+Módulo Bluetooth HM-12 & 1 & Reutilizado & Bot'n Roll \cite{hm12} & 12,90 & 12,90\\
+Servo MG996R & 2 & Reutilizado & Waveshare \cite{waveshareMG996R} & 4,60 & 9,20\\
+Fonte de alimentação \SI{5}{\volt}, \SI{3}{\ampere} & 1 & Reutilizado & (E) & 8,00 & 8,00\\
+Parafusos, porcas e anilhas & 1 lote & Reutilizado & (E) & 8,00 & 8,00\\
+Módulo relé KY-019 & 1 & Comprado & Mauser (E) & 2,50 & 2,50\\
+Interruptor geral & 1 & Comprado & Mauser (E) & 1,00 & 1,00\\
+Condensador, resistências e \acrshort{led} RGB & 1 lote & Comprado & Mauser (E) & 2,00 & 2,00\\
+Placa de ligações (\textit{breadboard}) & 1 & Comprado & Mauser (E) & 4,00 & 4,00\\
+Filamento PLA, cerca de \SI{400}{\gram} & 1 lote & Comprado & Bambu Lab (E) & 8,00 & 8,00\\
+Cabos e conectores & 1 lote & Comprado & Amazon (E) & 5,00 & 5,00\\
 \midrule
-\multicolumn{4}{l}{\textbf{Total}} & \textbf{116,55}\\
+\multicolumn{5}{l}{Material reutilizado} & 94,05\\
+\multicolumn{5}{l}{Material comprado} & 22,50\\
+\multicolumn{5}{l}{\textbf{Total}} & \textbf{116,55}\\
 \bottomrule
 \end{tabularx}
 \label{tab:bom}
 \end{table}
 
-O custo total estimado é de cerca de 117~€, menos 26,50~€ do que os 143,05~€ previstos na fase de projeto. A diferença resulta sobretudo da troca da bateria e dos reguladores por uma fonte externa. A NUCLEO está cotada sem IVA, pelo que o valor não deve ser lido como preço final com impostos.
+O custo total estimado é de cerca de 117~€, dos quais apenas 22,50~€ correspondem a material comprado para o projeto; o restante foi reutilizado. O total fica 26,50~€ abaixo dos 143,05~€ previstos na fase de projeto. A diferença resulta sobretudo da troca da bateria e dos reguladores por uma fonte externa. A NUCLEO está cotada sem IVA, pelo que o valor não deve ser lido como preço final com impostos.
 
 O equipamento de laboratório, a impressora 3D e o telemóvel não estão incluídos. A bateria, prevista como melhoria futura, acrescentaria a bateria propriamente dita, o carregador e o circuito de proteção (cerca de 20~€, 25~€ e 5~€, respetivamente, pelas estimativas da fase de projeto).
 
@@ -54,3 +58,6 @@ O grupo de alimentação e segurança inclui a fonte, o relé, o interruptor ger
 Uma segunda \gls{imu}, na base, não está incluída: a compensação antecipativa implementada usa a própria referência e não precisa dela. Outro GY-85 com o preço de referência da tabela acrescentaria 20,95~€, levando o total a 137,50~€.
 
 Custos de desenvolvimento, mão de obra e eventual avaliação de conformidade de um produto comercial não fazem parte desta estimativa académica.
+
+\section{Síntese}
+O protótipo final custa cerca de 117~€, menos 26,50~€ do que o previsto, sobretudo pela troca da bateria e dos reguladores por uma fonte externa. A NUCLEO representa quase um terço do custo; numa versão de produção, um microcontrolador mais simples numa placa própria reduziria este valor.

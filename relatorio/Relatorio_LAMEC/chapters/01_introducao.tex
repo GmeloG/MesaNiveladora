@@ -1,6 +1,8 @@
 \chapter{Introdução}
 \label{ch:introducao}
 
+Este capítulo enquadra o problema, define os objetivos do trabalho e os requisitos que o sistema tem de cumprir, e apresenta a estrutura do documento.
+
 \section{Contextualização}
 A estabilização de plataformas é um problema clássico de controlo, presente em aplicações tão diferentes como câmaras de vídeo, antenas, sistemas de observação montados em veículos ou plataformas de trabalho que precisam de se manter niveladas em terreno irregular. Em todos estes casos pretende-se manter uma superfície numa orientação desejada, apesar dos movimentos da base onde está apoiada.
 
@@ -46,13 +48,13 @@ Os valores numéricos foram definidos no início do projeto, antes da caracteriz
 ID & Descrição & Prior. & Verificação\\\midrule
 RF1 & Medir a inclinação da plataforma em \textit{roll} e \textit{pitch} & E & T-IMU, T-FUS\\
 RF2 & Receber do telemóvel, sem fios, a inclinação pretendida & E & T-COM\\
-RF3 & Acompanhar a inclinação do telemóvel, dentro da gama de movimento da plataforma & E & T-CTL, T-INT\\
-RF4 & Manter a plataforma nivelada quando a base é inclinada & E & T-CTL, T-INT\\
-RF5 & Permitir escolher o modo de funcionamento e alternar entre modos sem saltos bruscos & E & T-INT\\
+RF3 & Acompanhar a inclinação do telemóvel, dentro da gama de movimento da plataforma & E & T-CTL\\
+RF4 & Manter a plataforma nivelada quando a base é inclinada & E & T-CTL\\
+RF5 & Permitir escolher o modo de funcionamento e alternar entre modos sem saltos bruscos & E & T-CTL\\
 RF6 & Calibrar a \gls{imu} e a posição neutra dos servos no arranque ou a pedido & E & T-IMU, T-SRV\\
 RF7 & Passar a um estado seguro se a comunicação falhar durante o seguimento do telemóvel & E & T-COM, T-SEG\\
 RF8 & Cortar a alimentação dos servos em caso de falha ou a pedido & D & T-SEG\\
-RF9 & Indicar o estado do sistema através de \gls{led} & D & T-INT\\
+RF9 & Indicar o estado do sistema através de \gls{led} & D & T-CTL\\
 RF10 & Registar referências, ângulos e comandos para análise dos ensaios & D & T-CTL\\
 \bottomrule
 \end{tabularx}
@@ -71,7 +73,7 @@ RNF2 & Erro em regime permanente inferior a \SI{2}{\degree} com a base parada & 
 RNF3 & Atualização da estimativa de atitude a pelo menos \SI{100}{\hertz} & E & T-FUS\\
 RNF4 & Receção de referências do telemóvel a pelo menos \SI{15}{\hertz} & E & T-COM\\
 RNF5 & Deteção de perda de comunicação em menos de \SI{1.5}{\second} & E & T-COM\\
-RNF6 & Controlo executado localmente no microcontrolador (NUCLEO-F767ZI) & E & Inspeção, T-INT\\
+RNF6 & Controlo executado localmente no microcontrolador (NUCLEO-F767ZI) & E & Inspeção, T-CTL\\
 RNF7 & Alimentação por bateria, com autonomia mínima de \SI{30}{\minute} & D & T-ALIM\\
 RNF8 & Compatibilidade com telemóveis Android e, se possível, iOS & E & T-COM\\
 RNF9 & Estrutura mecânica produzida por impressão 3D & E & Inspeção, T-SRV\\
