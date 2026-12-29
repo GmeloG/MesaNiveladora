@@ -136,7 +136,9 @@ A NUCLEO-F767ZI é alimentada a \SI{5}{\volt} pela fonte externa, através da en
 \subsection{Sensor inercial}
 O módulo GY-85 é ligado ao barramento \gls{i2c}1 a \SI{100}{\kilo\hertz}; a velocidade de \SI{400}{\kilo\hertz} prevista inicialmente foi reduzida para tornar a comunicação mais tolerante aos fios compridos que sobem até à plataforma. Os três circuitos partilham o barramento, com endereços distintos: ADXL345 em 0x53, ITG-3205 em 0x68 ou 0x69 e HMC5883L em 0x1E \cite{gy85datasheet}. O primeiro ensaio (T-IMU) é um varrimento do barramento para confirmar os endereços da placa usada.
 
-O acelerómetro está configurado em modo de resolução total, na gama de $\pm\SI{2}{g}$ (\SI{3.9}{\milli g} por bit), com amostragem a \SI{200}{\hertz}; a gama de $\pm\SI{2}{g}$ chega para medir a inclinação, porque com a plataforma em movimento lento só atua a gravidade. O giroscópio está na gama de $\pm\SI{2000}{\degree\per\second}$ (14,375 bits por \si{\degree\per\second}), com o filtro passa-baixo digital interno a \SI{42}{\hertz} para reduzir o ruído das vibrações dos servos e amostragem a \SI{200}{\hertz}. No arranque são lidos os registos de identificação (0xE5 no ADXL345); se não corresponderem, o sistema fica em falha. O magnetómetro não é usado. A leitura é feita por \textit{polling}, no início de cada passo de controlo de \SI{200}{\hertz}, e o filtro complementar usa $\alpha = 0{,}98$ (constante de tempo de cerca de \SI{0.25}{\second}, equação~\eqref{eq:compl}), um compromisso entre rejeitar as vibrações, que afetam o acelerómetro, e limitar a deriva do giroscópio.
+O acelerómetro está configurado em modo de resolução total, na gama de $\pm\SI{2}{g}$ (\SI{3.9}{\milli g} por bit), com amostragem a \SI{200}{\hertz}; a gama de $\pm\SI{2}{g}$ chega para medir a inclinação, porque com a plataforma em movimento lento só atua a gravidade. O giroscópio está na gama de $\pm\SI{2000}{\degree\per\second}$ (14,375 bits por \si{\degree\per\second}), com o filtro passa-baixo digital interno a \SI{42}{\hertz} para reduzir o ruído das vibrações dos servos e amostragem a \SI{200}{\hertz}. No arranque são lidos os registos de identificação (0xE5 no ADXL345); se não corresponderem, o sistema fica em falha. O magnetómetro não é usado.
+
+Os ensaios mostraram que o eixo $z$ do ADXL345 lia \SI{0.859}{g} com a plataforma nivelada, em vez de \SI{1}{g}, e que o eixo $x$ lia cerca de \SI{5}{\percent} a mais (secção~\ref{sec:discussao}). Como o ângulo vem de $\operatorname{atan2}$ entre eixos (equação~\eqref{eq:acc}), estes erros de ganho faziam a estimativa exceder a inclinação real em cerca de \SI{15}{\percent}. O \textit{driver} corrige por isso as leituras com dois ganhos, $k_z = 1/0{,}859$ e $k_x = 1/1{,}054$, obtidos com a plataforma nivelada e a \SI{16.6}{\degree} de \textit{pitch}, tendo como referência o nível do telemóvel. O \textit{driver} verifica ainda a plausibilidade de cada leitura: em repouso ou em movimento lento, o módulo da aceleração medida tem de estar entre 0,5 e \SI{1.8}{g}. Fora desse intervalo a leitura é considerada inválida, o que permite detetar um sensor desligado mesmo quando o barramento \acrshort{i2c} não assinala erro. A leitura é feita por \textit{polling}, no início de cada passo de controlo de \SI{200}{\hertz}, e o filtro complementar usa $\alpha = 0{,}98$ (constante de tempo de cerca de \SI{0.25}{\second}, equação~\eqref{eq:compl}), um compromisso entre rejeitar as vibrações, que afetam o acelerómetro, e limitar a deriva do giroscópio.
 
 \subsection{Atuadores}
 Os dois servos MG996R são comandados por dois canais do mesmo temporizador (TIM4), nos pinos PD15 e PD14, a \SI{50}{\hertz}. Com o relógio do temporizador dividido para \SI{1}{\mega\hertz}, cada unidade corresponde a \SI{1}{\micro\second}, o que dá uma resolução muito superior à banda morta do servo (\SI{5}{\micro\second}) \cite{mg996r}. A largura de impulso é limitada em software a uma janela calibrada, de modo a nunca forçar os batentes mecânicos.
@@ -194,7 +196,7 @@ Total & 0,8 a \SI{1.4}{\ampere} & \SI{5.4}{\ampere} (dois servos bloqueados) & \
 \label{tab:energia}
 \end{table}
 
-Em funcionamento normal, o consumo total fica entre 0,8 e \SI{1.4}{\ampere}, o que deixa uma margem de pelo menos o dobro numa fonte de \SI{3}{\ampere}. O pico de \SI{5.4}{\ampere} só aconteceria com os dois servos bloqueados ao mesmo tempo, situação que o software evita ao limitar o curso de cada servo a \SI{50}{\degree} (\textit{roll}) e \SI{40}{\degree} (\textit{pitch}) e a sua velocidade a \SI{60}{\degree\per\second}. Nos ensaios a placa nunca reiniciou, o que indica que a tensão não desceu abaixo do mínimo da NUCLEO.
+Em funcionamento normal, o consumo total fica entre 0,8 e \SI{1.4}{\ampere}, o que deixa uma margem de pelo menos o dobro numa fonte de \SI{3}{\ampere}. O pico de \SI{5.4}{\ampere} só aconteceria com os dois servos bloqueados ao mesmo tempo, situação que o software evita ao limitar o curso de cada servo a \SI{50}{\degree} (\textit{roll}) e \SI{40}{\degree} (\textit{pitch}) e a sua velocidade a \SI{50}{\degree\per\second}. Nos ensaios a placa nunca reiniciou, o que indica que a tensão não desceu abaixo do mínimo da NUCLEO.
 
 \subsection{Dimensionamento elétrico}
 \textbf{Corrente nos pinos.} Cada pino do STM32F767ZI fornece no máximo \SI{25}{\milli\ampere} e o conjunto dos pinos \SI{120}{\milli\ampere} \cite{stm32}. As cargas ligadas diretamente aos pinos são as três cores do \acrshort{led} (cerca de \SI{4}{\milli\ampere} cada, secção~\ref{sec:sinalizacao}), a entrada do módulo do relé, que comanda um transístor através de uma resistência e consome poucos miliamperes, e as entradas de sinal dos servos, de alta impedância. A corrente total fica abaixo de \SI{20}{\milli\ampere}, bem dentro dos limites.
@@ -386,7 +388,7 @@ Telemetria para o telemóvel & \SI{10}{\hertz} & Passo de controlo (1 em cada 20
 \end{table}
 
 \subsection{Malha de controlo}
-A figura~\ref{fig:malha} mostra a malha de controlo de um eixo. A referência $r$ é a inclinação do telemóvel (modo de seguimento) ou zero (modo de nivelamento). No modo de seguimento, a referência é limitada a $\pm\SI{45}{\degree}$ e suavizada por um filtro de primeira ordem (constante de tempo de \SI{0.15}{\second}), para que os saltos do telemóvel não passem diretamente para os servos. O erro passa por uma zona morta de \SI{0.3}{\degree}, que evita micro-correções contínuas por causa do ruído da medida. O controlador \gls{pid} calcula a correção, à qual se soma uma compensação antecipativa (\textit{feedforward}) proporcional à própria referência, que dá logo ao servo o ângulo aproximado e deixa ao \gls{pid} apenas a correção do erro. O comando final é saturado a \SI{50}{\degree} em \textit{roll} e \SI{40}{\degree} em \textit{pitch} em relação à posição de nível, para proteger a mecânica, e passa por um limitador de velocidade (\SI{60}{\degree\per\second} por omissão) antes de ser convertido em largura de impulso.
+A figura~\ref{fig:malha} mostra a malha de controlo de um eixo. A referência $r$ é a inclinação do telemóvel (modo de seguimento) ou zero (modo de nivelamento). No modo de seguimento, a referência é limitada a $\pm\SI{45}{\degree}$ e suavizada por um filtro de primeira ordem (constante de tempo de \SI{0.15}{\second}), para que os saltos do telemóvel não passem diretamente para os servos. O erro passa por uma zona morta de \SI{0.3}{\degree}, que evita micro-correções contínuas por causa do ruído da medida. O controlador \gls{pid} calcula a correção, à qual se soma uma compensação antecipativa (\textit{feedforward}) proporcional à própria referência, que dá logo ao servo o ângulo aproximado e deixa ao \gls{pid} apenas a correção do erro. O comando final é saturado a \SI{50}{\degree} em \textit{roll} e \SI{40}{\degree} em \textit{pitch} em relação à posição de nível, para proteger a mecânica, e passa por um limitador de velocidade (\SI{50}{\degree\per\second}) antes de ser convertido em largura de impulso.
 
 \begin{figure}[H]
 \centering
@@ -424,12 +426,35 @@ A figura~\ref{fig:malha} mostra a malha de controlo de um eixo. A referência $r
 \label{fig:malha}
 \end{figure}
 
+A tabela~\ref{tab:parametros} resume os parâmetros usados no protótipo final. Os ganhos do \gls{pid} foram afinados experimentalmente, com o comando \texttt{g}, partindo de $K_p = 1$ e aumentando $K_i$ até eliminar o erro em regime permanente sem provocar oscilação; $K_d$ amortece as oscilações dos servos. O ganho de \textit{feedforward} $k_{\text{ff}} = 1$ resulta da geometria do \textit{gimbal} em série, em que o ângulo da plataforma é igual ao do servo: o comando inicial é a própria referência e o \gls{pid} corrige apenas a diferença.
+
+\begin{table}[H]
+\centering\small
+\caption{Parâmetros do controlo usados no protótipo final, iguais nos dois eixos.}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.2cm}p{2.4cm}Y}
+\toprule
+Parâmetro & Valor & Origem\\\midrule
+$K_p$ & 1,0 & Afinação experimental\\
+$K_i$ & \SI{0.6}{\per\second} & Afinação experimental\\
+$K_d$ & \SI{0.08}{\second} & Afinação experimental\\
+Ganho de \textit{feedforward} $k_{\text{ff}}$ & 1,0 & Geometria do \textit{gimbal}; confirmado em ensaio (CTL-05)\\
+Limite do termo integral & $\pm\SI{15}{\degree}$ & Evitar saltos ao mudar de referência\\
+Coeficiente do filtro complementar $\alpha$ & 0,98 & $\tau \approx \SI{0.25}{\second}$ (equação~\eqref{eq:compl})\\
+Zona morta do erro & \SI{0.3}{\degree} & Evitar vibração dos servos\\
+Velocidade máxima dos servos & \SI{50}{\degree\per\second} & Suavidade e limitação da corrente\\
+Constante de tempo da referência (seguimento) & \SI{0.15}{\second} & Filtrar o tremor da mão\\
+Limite da referência & $\pm\SI{45}{\degree}$ & Evitar que o tabuleiro bata no quadro\\
+\bottomrule
+\end{tabularx}
+\label{tab:parametros}
+\end{table}
+
 O termo integral é limitado, para evitar \textit{windup}. O termo derivativo é calculado sobre a velocidade angular medida pelo giroscópio, e não sobre o erro, o que evita picos quando a referência muda bruscamente. Ao mudar de modo, o controlador é reiniciado e, ao entrar no modo de seguimento, a referência filtrada parte da inclinação atual da plataforma, para que a transição não provoque saltos (RF5).
 
 Com o \textit{gimbal} em série, o ângulo de cada eixo é igual ao ângulo do veio do respetivo servo, a menos de um desvio de montagem. Usa-se, por isso, uma relação linear por eixo: o curso de \SIrange{500}{2500}{\micro\second} corresponde a cerca de \SI{180}{\degree} do servo, e a posição de nível é $90^\circ + \textit{trim}$. O \textit{trim} de cada eixo pode ser acertado à mão ou aprendido automaticamente (comando \texttt{lt}): com a plataforma nivelada no modo de nivelamento, a posição atual dos servos passa a ser a de repouso.
 
 \subsection{Máquina de estados}
-A figura~\ref{fig:estados} mostra a máquina de estados da aplicação e a tabela~\ref{tab:estados} descreve o comportamento e a cor do \acrshort{led} em cada estado. Por omissão, o sistema arranca desligado (modo OFF), com os servos na posição de repouso, e só passa a controlar a plataforma depois de calibrado e de receber uma ordem explícita, à semelhança do passo de armar dos drones. Pode também ser configurado para arrancar diretamente no modo de nivelamento (comando \texttt{sm 2}).
+A figura~\ref{fig:estados} mostra a máquina de estados da aplicação e a tabela~\ref{tab:estados} descreve o comportamento e a cor do \acrshort{led} em cada estado. O modo de arranque é configurável (comando \texttt{sm}): no modo OFF, o sistema arranca com os servos na posição de repouso e só passa a controlar a plataforma depois de receber uma ordem explícita, à semelhança do passo de armar dos drones. Na configuração final optou-se por arrancar diretamente no modo de nivelamento, depois da calibração do giroscópio, para que a plataforma fique nivelada logo que é ligada, sem precisar do telemóvel.
 
 \begin{figure}[H]
 \centering
@@ -458,7 +483,7 @@ A figura~\ref{fig:estados} mostra a máquina de estados da aplicação e a tabel
 \draw[tr] (niv) -- node[right, lab]{erro da \acrshort{imu} ou\\inclinação $>\SI{55}{\degree}$} (falha);
 \draw[tr] (esp) -- node[below, lab]{idem} (falha);
 \end{tikzpicture}
-\caption{Máquina de estados da aplicação. Em qualquer modo, o comando \texttt{m 0} (botão Parar) leva ao estado Desligado; o estado de falha também termina em Desligado, com o relé aberto.}
+\caption{Máquina de estados da aplicação. Em qualquer modo, o comando \texttt{m 0} (botão Parar) leva ao estado Desligado; o estado de falha também termina em Desligado, com o relé aberto. Na configuração final, o sistema passa da calibração diretamente a Nivelamento.}
 \label{fig:estados}
 \end{figure}
 

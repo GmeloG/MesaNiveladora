@@ -14,15 +14,15 @@ Durante a implementação, o projeto foi simplificado e melhorado em vários pon
 
 O custo estimado do protótipo final é de cerca de 117~€, menos do que o previsto na fase de projeto, sobretudo pela troca da bateria pela fonte externa. Na análise de segurança, feita considerando o equipamento como um brinquedo, o protótipo cumpre os requisitos elétricos de base, mas um produto comercial teria de proteger os pontos de entalamento e usar um transformador para brinquedos.
 
-Nos ensaios, a plataforma manteve-se nivelada com um erro de $\pm\SI{0.3}{\degree}$, acompanhou o telemóvel sem atraso percetível e atingiu $\pm\SI{45}{\degree}$ nos dois eixos. Dos 21 requisitos, 10 foram verificados em ensaio, 6 são garantidos por projeto, 3 foram cumpridos em parte e 1 ficou por ensaiar; a alimentação por bateria (RNF7, desejável) ficou, por opção, fora desta versão.
+Nos ensaios, a plataforma manteve-se nivelada com um erro de $\pm\SI{0.3}{\degree}$ com a base parada e de $\pm\SI{1}{\degree}$ com a base inclinada, acompanhou o telemóvel com um erro de $\pm\SI{0.4}{\degree}$ e atingiu $\pm\SI{45}{\degree}$ nos dois eixos. Os ensaios revelaram ainda um erro de escala do acelerómetro, de cerca de \SI{15}{\percent}, e uma falha da \gls{imu} que o firmware não detetava; ambos foram diagnosticados e corrigidos, e os ensaios repetidos com sucesso. Dos 21 requisitos, 14 foram verificados em ensaio, 4 são garantidos por projeto e 2 foram cumpridos em parte; a alimentação por bateria (RNF7, desejável) ficou, por opção, fora desta versão.
 
 \section{Trabalho futuro}
 Os próximos passos para melhorar o protótipo são:
 \begin{itemize}
-\item ensaiar a rejeição de perturbações da base (RF4), os modos de falha por perda de ligação e por falha da \acrshort{imu}, medir a corrente dos servos e testar a página em Android;
+\item ensaiar a página em Android, medir a corrente dos servos e cronometrar o regresso ao nível após a perda de ligação;
 \item acrescentar uma bateria interna, com circuito de proteção e carregamento integrado, para tornar a plataforma autónoma (RNF7);
 \item substituir a placa de ligações por uma placa de circuito impresso, com o \acrshort{led}, o relé e os conectores, reduzindo os fios soltos dentro da caixa;
-\item acrescentar um \textit{watchdog} e a medição da tensão de alimentação;
+\item acrescentar um \textit{watchdog} e a medição da tensão de alimentação, e calibrar o acelerómetro nos três eixos com um inclinómetro de referência;
 \item identificar a dinâmica do conjunto servo--plataforma e comparar o \gls{pid} com outras abordagens, como o \gls{lqr};
 \item implementar um modo de equilíbrio da bola no tabuleiro, com uma câmara ou um painel resistivo para medir a sua posição;
 \item proteger as zonas de rotação acessíveis e acrescentar um fusível na entrada, caso a plataforma venha a ser usada como brinquedo.
