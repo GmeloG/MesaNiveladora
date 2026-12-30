@@ -1,10 +1,10 @@
 \chapter{Projeto e Arquitetura do Sistema}
 \label{ch:arquitetura}
 
-Neste capítulo descreve-se o projeto do sistema: a arquitetura geral, a estrutura mecânica, o hardware e o esquema elétrico, o software e a organização dos módulos. As escolhas resultam da análise feita no capítulo~\ref{ch:estado-arte} e dos requisitos do capítulo~\ref{ch:introducao}. Os valores apresentados (pinos, frequências, limites) constituem a proposta inicial e serão confirmados durante a implementação.
+Neste capítulo descreve-se o projeto do sistema: a arquitetura geral, a estrutura mecânica, o hardware e o esquema elétrico, o software e a organização dos módulos. As escolhas resultam da análise feita no capítulo~\ref{ch:estado-arte} e dos requisitos do capítulo~\ref{ch:introducao}. Os valores apresentados (pinos, frequências, limites) correspondem à versão final do protótipo; as alterações em relação ao projeto inicial são resumidas no capítulo~\ref{ch:implementacao}.
 
 \section{Arquitetura geral}
-A figura~\ref{fig:blocos} mostra o diagrama de blocos do sistema. O telemóvel envia, por Bluetooth, a inclinação pretendida e os comandos de modo. O módulo Bluetooth converte a ligação sem fios numa porta série, lida pelo microcontrolador. O microcontrolador lê a \gls{imu} fixa à plataforma, estima a atitude, calcula os comandos e gera os sinais \gls{pwm} dos dois servos. A alimentação é feita por uma bateria, com um regulador dedicado aos servos e outro à eletrónica.
+A figura~\ref{fig:blocos} mostra o diagrama de blocos do sistema. O telemóvel envia, por Bluetooth, a inclinação pretendida e os comandos de modo. O módulo Bluetooth converte a ligação sem fios numa porta série, lida pelo microcontrolador. O microcontrolador lê a \gls{imu} fixa à plataforma, estima a atitude, calcula os comandos e gera os sinais \gls{pwm} dos dois servos. A alimentação vem de uma fonte externa de \SI{5}{\volt}, com um interruptor geral; a alimentação dos servos passa ainda por um relé comandado pelo microcontrolador, que a corta em caso de falha.
 
 \begin{figure}[H]
 \centering
@@ -18,35 +18,31 @@ A figura~\ref{fig:blocos} mostra o diagrama de blocos do sistema. O telemóvel e
 \node[bloco] (bt) at (1.9,0) {Módulo Bluetooth\\modo duplo};
 \node[bloco, fill=blue!8, minimum height=2.2cm] (mcu) at (6.2,0) {NUCLEO-\\F767ZI};
 \node[bloco] (imu) at (6.2,2.7) {\acrshort{imu} GY-85\\(plataforma)};
-\node[bloco, fill=gray!10] (pc) at (1.9,2.7) {PC (registo)};
+\node[bloco, dotted, text=gray] (pc) at (1.9,2.7) {PC (só em\\ensaios)};
 \node[bloco] (s1) at (10.8,0.75) {Servo \textit{roll}\\MG996R};
 \node[bloco] (s2) at (10.8,-0.75) {Servo \textit{pitch}\\MG996R};
-\node[pot] (reg5) at (6.2,-3.0) {Regulador \SI{5}{\volt}};
-\node[pot] (ubec) at (10.8,-3.0) {\acrshort{ubec} \SI{6}{\volt}\\$\geq$\SI{5}{\ampere}};
-\node[pot] (bat) at (6.2,-5.0) {Bateria LiPo 2S\\+ fusível};
-\node[bloco, fill=red!10] (es) at (10.8,-5.0) {Interruptor de\\corte dos servos};
-\node[bloco] (leds) at (1.9,-2.3) {\acrshort{led} de estado\\(verde, vermelho)};
+\node[pot] (fonte) at (4.4,-3.6) {Fonte \SI{5}{\volt}\\+ interruptor geral};
+\node[bloco, fill=red!10] (rele) at (10.8,-3.6) {Relé KY-019\\(corte dos servos)};
+\node[bloco] (leds) at (1.9,-2.3) {\acrshort{led} RGB\\de estado};
 
 \draw[sinal, <->] (tel) -- node[above, lab]{Bluetooth} (bt);
 \draw[sinal, <->] ($(bt.east)+(0,-0.2)$) -- node[below, lab]{\acrshort{uart}} ($(mcu.west)+(0,-0.2)$);
 \draw[sinal, <->] (imu) -- node[right, lab]{\acrshort{i2c}} (mcu);
-\draw[sinal, <->] (pc.south) |- node[pos=0.75, above, lab]{USB (ST-LINK)} ($(mcu.west)+(0,0.75)$);
+\draw[sinal, <->, dotted, gray] (pc.south) |- node[pos=0.75, above, lab]{USB (ST-LINK)} ($(mcu.west)+(0,0.75)$);
 \draw[sinal] (mcu.east |- s1) -- node[above, lab]{\acrshort{pwm}} (s1);
 \draw[sinal] (mcu.east |- s2) -- node[below, lab]{\acrshort{pwm}} (s2);
-\draw[sinal] ($(es.west)+(0,0.25)$) -- ++(-0.6,0) |- node[pos=0.75, above, lab]{contacto auxiliar} (8.3,-1.8) -| ($(mcu.south east)+(-0.4,0)$);
+\draw[sinal] ($(mcu.south east)+(-0.4,0)$) |- node[pos=0.75, above, lab]{GPIO} ($(rele.west)+(0,0.25)$);
 \draw[sinal] ($(mcu.south west)+(0.4,0)$) |- node[pos=0.75, above, lab]{GPIO} (leds.east);
-\draw[energia] (bat) -- (reg5);
-\draw[energia] (reg5) -- (mcu);
-\draw[energia] (bat.east) -- ++(0.9,0) |- ($(es.west)+(0,-0.3)$);
-\draw[energia] (es) -- (ubec);
-\draw[energia] (ubec) -- (s2);
-\draw[energia] (ubec.east) -- ++(0.45,0) |- (s1.east);
+\draw[energia] (fonte.north) -- ++(0,0.6) -| node[pos=0.75, right, lab]{E5V} ($(mcu.south)+(0.1,0)$);
+\draw[energia] ($(fonte.east)+(0,-0.25)$) -- ($(rele.west)+(0,-0.25)$);
+\draw[energia] (rele) -- (s2);
+\draw[energia] (rele.east) -- ++(0.45,0) |- (s1.east);
 \end{tikzpicture}
-\caption{Diagrama de blocos do sistema (sinal a cheio, energia a tracejado).}
+\caption{Diagrama de blocos do sistema (sinal a cheio, energia a tracejado). O PC, a pontilhado, só é ligado durante a afinação e os ensaios; em funcionamento normal a plataforma é comandada apenas pelo telemóvel.}
 \label{fig:blocos}
 \end{figure}
 
-O sistema tem dois modos de funcionamento previstos. No modo de seguimento, a referência é a inclinação do telemóvel; no modo de nivelamento, a referência é a horizontal e o controlador compensa o movimento da base. Em ambos os casos o controlo é executado localmente, pelo que uma falha da ligação Bluetooth nunca deixa a plataforma sem controlo (RNF6).
+O sistema tem dois modos de funcionamento principais. No modo de seguimento, a referência é a inclinação do telemóvel; no modo de nivelamento, a referência é a horizontal e o controlador compensa o movimento da base. Em ambos os casos o controlo é executado localmente, pelo que uma falha da ligação Bluetooth nunca deixa a plataforma sem controlo (RNF6).
 
 \section{Estrutura mecânica}
 A estrutura foi modelada em OpenSCAD, de forma paramétrica, e é composta por cinco peças impressas em 3D: a caixa, a tampa com as torres, o quadro do eixo de \textit{roll}, a plataforma do eixo de \textit{pitch} e o tabuleiro onde rola a bola (figuras~\ref{fig:cad-montagem} e~\ref{fig:cad-explodida}). Segue a solução de \textit{gimbal} em série usada nos estabilizadores de câmara: o servo de \textit{roll} está fixo à tampa e roda o quadro, e o servo de \textit{pitch} está fixo ao quadro e roda a plataforma. Os dois eixos cruzam-se no mesmo ponto, \SI{70}{\milli\metre} acima da tampa, pelo que cada servo atua num só ângulo e não há acoplamento mecânico entre eixos.
@@ -109,7 +105,7 @@ Cada eixo é suportado nos dois lados. Num lado, a peça móvel é aparafusada a
 \label{fig:cad-pecas}
 \end{figure}
 
-A tabela~\ref{tab:pecas} resume as peças e as suas funções.
+A figura~\ref{fig:cad-pecas} mostra cada peça na orientação em que foi impressa, escolhida para evitar suportes, e a tabela~\ref{tab:pecas} resume as dimensões e a função de cada uma.
 
 \begin{table}[H]
 \centering\small
@@ -117,7 +113,7 @@ A tabela~\ref{tab:pecas} resume as peças e as suas funções.
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.4cm}Y}
 \toprule
 Peça & Dimensões principais & Função e detalhes\\\midrule
-Caixa & $190\times130\times\SI{60}{\milli\metre}$; parede de \SI{2.5}{\milli\metre} & Aloja a NUCLEO, os módulos, os reguladores e a bateria. Fundo com grelha de furos M3 a cada \SI{10}{\milli\metre} para fixar as placas; aberturas para os dois USB da NUCLEO, para a ficha de alimentação e para o interruptor; ranhuras de ventilação\\
+Caixa & $190\times130\times\SI{60}{\milli\metre}$; parede de \SI{2.5}{\milli\metre} & Aloja a NUCLEO, os módulos, o relé e a placa de ligações. Fundo com grelha de furos M3 a cada \SI{10}{\milli\metre} para fixar as placas; aberturas para os dois USB da NUCLEO, para a ficha de alimentação e para o interruptor; ranhuras de ventilação\\
 Tampa e torres & Tampa de \SI{4}{\milli\metre}; eixos a \SI{70}{\milli\metre} & Torre do servo de \textit{roll} e torre do pivô, com nervuras de reforço; furos de passagem dos cabos; fixação à caixa por quatro parafusos M3\\
 Quadro (\textit{roll}) & Moldura de $120\times\SI{115}{\milli\metre}$, paredes de 5 a \SI{7}{\milli\metre} & Ligado ao \textit{horn} do servo de \textit{roll} e ao pivô; transporta o servo de \textit{pitch}; passagem para braçadeira do cabo\\
 Plataforma (\textit{pitch}) & $90\times90\times\SI{4}{\milli\metre}$ & Ligada ao \textit{horn} do servo de \textit{pitch} e ao pivô; rebaixo central para a \acrshort{imu}; furos M3 nos cantos para fixar carga; marcação do eixo $x$\\
@@ -127,71 +123,94 @@ Tabuleiro & $88\times\SI{88}{\milli\metre}$; base de \SI{4}{\milli\metre}; rebor
 \label{tab:pecas}
 \end{table}
 
-O tabuleiro foi acrescentado para os ensaios com bola. Fica assente diretamente sobre a plataforma, por isso roda com ela nos dois eixos, e o rebordo impede que a bola caia nos movimentos normais. As suas dimensões permitem que rode livremente até $\pm\SI{20}{\degree}$ em \textit{roll} e \textit{pitch} sem tocar no quadro; para lá deste valor, o movimento tem de ser limitado em software, o que é coerente com o requisito RNF1 e com os limites definidos no controlo.
+O tabuleiro foi acrescentado para os ensaios com bola. Fica assente diretamente sobre a plataforma, por isso roda com ela nos dois eixos, e o rebordo impede que a bola caia nos movimentos normais. O limite de $\pm\SI{45}{\degree}$ das referências, definido no controlo, foi escolhido para que o tabuleiro não bata no quadro, ficando bem acima dos $\pm\SI{20}{\degree}$ exigidos no requisito RNF1.
 
 O modelo usa uma folga de impressão de \SI{0.3}{\milli\metre} e as cotas do MG996R estão parametrizadas, o que permitiu ajustar as peças às medidas reais dos componentes. A plataforma tem ao centro um rebaixo de $21{,}5\times\SI{16.5}{\milli\metre}$ onde fica alojada a \gls{imu}, com furos para a sua fixação. As peças foram impressas e montadas sem necessidade de alterações ao modelo.
 
 \section{Arquitetura de hardware}
+Esta secção descreve a função de cada bloco de hardware da figura~\ref{fig:blocos}, a configuração usada e o dimensionamento elétrico. O esquema completo é apresentado na secção~\ref{sec:esquema}.
 
 \subsection{Unidade de processamento}
-A NUCLEO-F767ZI é alimentada a \SI{5}{\volt} por um regulador dedicado, através da entrada E5V, ou, durante o desenvolvimento, pelo USB do ST-LINK. O ST-LINK disponibiliza também uma porta série virtual, usada para enviar dados de registo para o PC durante os ensaios.
+A NUCLEO-F767ZI é alimentada a \SI{5}{\volt} pela fonte externa, através da entrada E5V, ou, durante o desenvolvimento, pelo USB do ST-LINK. O ST-LINK disponibiliza também uma porta série virtual, usada para enviar dados de registo para o PC durante os ensaios.
 
 \subsection{Sensor inercial}
-O módulo GY-85 é ligado ao barramento \gls{i2c}1 a \SI{400}{\kilo\hertz}. Os três circuitos partilham o barramento, com endereços distintos: ADXL345 em 0x53, ITG-3205 em 0x68 ou 0x69 e HMC5883L em 0x1E \cite{gy85datasheet}. O primeiro teste (IMU-01) é um varrimento do barramento para confirmar os endereços da placa usada.
+O módulo GY-85 é ligado ao barramento \gls{i2c}1 a \SI{100}{\kilo\hertz}; a velocidade de \SI{400}{\kilo\hertz} prevista inicialmente foi reduzida para tornar a comunicação mais tolerante aos fios compridos que sobem até à plataforma. Os três circuitos partilham o barramento, com endereços distintos: ADXL345 em 0x53, ITG-3205 em 0x68 ou 0x69 e HMC5883L em 0x1E \cite{gy85datasheet}. O primeiro ensaio (T-IMU) é um varrimento do barramento para confirmar os endereços da placa usada.
 
-Propõe-se configurar o acelerómetro em modo de resolução total, na gama de $\pm\SI{2}{g}$, que chega para medir a inclinação, e o giroscópio na gama de $\pm\SI{2000}{\degree\per\second}$, com o filtro passa-baixo digital interno ativo para reduzir o ruído das vibrações dos servos. O magnetómetro não é usado no controlo, mas é configurado para ficar disponível. A leitura é feita por \textit{polling}, sincronizada com o ciclo de \SI{200}{\hertz}.
+O acelerómetro está configurado em modo de resolução total, na gama de $\pm\SI{2}{g}$ (\SI{3.9}{\milli g} por bit), com amostragem a \SI{200}{\hertz}; a gama de $\pm\SI{2}{g}$ chega para medir a inclinação, porque com a plataforma em movimento lento só atua a gravidade. O giroscópio está na gama de $\pm\SI{2000}{\degree\per\second}$ (14,375 bits por \si{\degree\per\second}), com o filtro passa-baixo digital interno a \SI{42}{\hertz} para reduzir o ruído das vibrações dos servos e amostragem a \SI{200}{\hertz}. No arranque são lidos os registos de identificação (0xE5 no ADXL345); se não corresponderem, o sistema fica em falha. O magnetómetro não é usado.
+
+Os ensaios mostraram que o eixo $z$ do ADXL345 lia \SI{0.859}{g} com a plataforma nivelada, em vez de \SI{1}{g}, e que o eixo $x$ lia cerca de \SI{5}{\percent} a mais (secção~\ref{sec:discussao}). Como o ângulo vem de $\operatorname{atan2}$ entre eixos (equação~\eqref{eq:acc}), estes erros de ganho faziam a estimativa exceder a inclinação real em cerca de \SI{15}{\percent}. O \textit{driver} corrige por isso as leituras com dois ganhos, $k_z = 1/0{,}859$ e $k_x = 1/1{,}054$, obtidos com a plataforma nivelada e a \SI{16.6}{\degree} de \textit{pitch}, tendo como referência o nível do telemóvel. O \textit{driver} verifica ainda a plausibilidade de cada leitura: em repouso ou em movimento lento, o módulo da aceleração medida tem de estar entre 0,5 e \SI{1.8}{g}. Fora desse intervalo a leitura é considerada inválida, o que permite detetar um sensor desligado mesmo quando o barramento \acrshort{i2c} não assinala erro. A leitura é feita por \textit{polling}, no início de cada passo de controlo de \SI{200}{\hertz}, e o filtro complementar usa $\alpha = 0{,}98$ (constante de tempo de cerca de \SI{0.25}{\second}, equação~\eqref{eq:compl}), um compromisso entre rejeitar as vibrações, que afetam o acelerómetro, e limitar a deriva do giroscópio.
 
 \subsection{Atuadores}
 Os dois servos MG996R são comandados por dois canais do mesmo temporizador (TIM4), nos pinos PD15 e PD14, a \SI{50}{\hertz}. Com o relógio do temporizador dividido para \SI{1}{\mega\hertz}, cada unidade corresponde a \SI{1}{\micro\second}, o que dá uma resolução muito superior à banda morta do servo (\SI{5}{\micro\second}) \cite{mg996r}. A largura de impulso é limitada em software a uma janela calibrada, de modo a nunca forçar os batentes mecânicos.
 
 \subsection{Sinalização}
-O estado do sistema é indicado por dois \gls{led} externos, um verde e um vermelho, montados na caixa de forma a serem visíveis pelo utilizador. Cada \gls{led} é ligado a uma saída digital da NUCLEO (PE9 para o verde e PE11 para o vermelho) através de uma resistência de 220 a \SI{330}{\ohm} em série, com o cátodo à massa. Com \SI{330}{\ohm} e uma tensão direta de cerca de \SI{2}{\volt}, a corrente em cada \gls{led} é de aproximadamente $(3{,}3-2)/330 \approx \SI{4}{\milli\ampere}$, bem dentro do que um pino do microcontrolador pode fornecer. A combinação dos dois \gls{led} permite distinguir os estados da tabela~\ref{tab:leds}.
+\label{sec:sinalizacao}
+Os dois \gls{led} previstos inicialmente foram substituídos por um único \gls{led} RGB de cátodo comum, visível na caixa. Cada cor é ligada a uma saída digital da NUCLEO (PE11 para o vermelho, PE9 para o verde e PF13 para o azul) através de uma resistência de \SI{330}{\ohm}. Com uma tensão direta de cerca de \SI{2}{\volt}, a corrente em cada cor é de aproximadamente $(3{,}3-2)/330 \approx \SI{4}{\milli\ampere}$, bem dentro do que um pino do microcontrolador pode fornecer. A combinação das três cores permite distinguir mais estados com uma só peça, como mostra a tabela~\ref{tab:leds}.
 
 \begin{table}[H]
 \centering\small
-\caption{Sinalização do estado através dos \acrshort{led} externos.}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm}Y}
+\caption{Cores do \acrshort{led} RGB e respetivo significado.}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.4cm}Y}
 \toprule
-\acrshort{led} & Significado\\\midrule
-Verde fixo & Controlo ativo: plataforma a nivelar ou a seguir o telemóvel\\
-Verde a piscar (\SI{1}{\hertz}) & Seguimento ativo, mas à espera de dados do telemóvel\\
-Verde e vermelho acesos & Calibração do giroscópio ou comando manual dos servos\\
-Vermelho fixo & Controlo desligado (servos na posição neutra)\\
-Vermelho a piscar (\SI{4}{\hertz}) & Erro: falha da \acrshort{imu} ou corte de segurança\\
+Cor & Significado\\\midrule
+Azul a piscar (\SI{1}{\hertz}) & Controlo desligado, à espera do telemóvel (pronto para emparelhar)\\
+Vermelho fixo & Controlo desligado, com o telemóvel ligado\\
+Verde fixo & Modo de nivelamento a controlar a plataforma\\
+Amarelo fixo & Modo de seguimento a receber a inclinação do telemóvel\\
+Amarelo a piscar (\SI{1}{\hertz}) & Modo de seguimento à espera de dados do telemóvel\\
+Ciano & Comando manual dos servos\\
+Branco & Calibração do giroscópio (a plataforma não deve ser mexida)\\
+Vermelho a piscar (\SI{4}{\hertz}) & Erro: falha da \acrshort{imu} ou corte de segurança (durante \SI{5}{\second})\\
 \bottomrule
 \end{tabularx}
 \label{tab:leds}
 \end{table}
 
+Para distinguir \enquote{à espera do telemóvel} de \enquote{telemóvel ligado}, a página de comando envia uma linha vazia por segundo enquanto está ligada. O microcontrolador considera o telemóvel ligado se recebeu algum dado pelo Bluetooth nos últimos \SI{3}{\second}.
+
 \subsection{Comunicação}
 O módulo Bluetooth de modo duplo (HM-12) liga-se à USART6 do microcontrolador \cite{hm12}. Funciona a 9600~bps por omissão. Uma mensagem de referência tem cerca de 12 bytes, o que a esta velocidade ocupa cerca de \SI{13}{\milli\second}; a \SI{15}{\hertz} o canal fica ocupado a cerca de \SI{20}{\percent}, o que deixa margem suficiente.
 
 \subsection{Alimentação}
-A alimentação é feita por uma bateria LiPo 2S (\SI{7.4}{\volt} nominais, \SI{8.4}{\volt} carregada), protegida por um fusível logo à saída e com um interruptor geral. Os servos são alimentados por um \gls{ubec} de \SI{6}{\volt}, separado da eletrónica para que os picos de corrente não perturbem o microcontrolador nem a \gls{imu}. Como cada MG996R pode consumir \SI{2.5}{\ampere} em bloqueio, o regulador deve fornecer pelo menos \SI{5}{\ampere}; um \gls{ubec} de \SI{3}{\ampere} \cite{hobbywingubec} só serve se o software impedir que os dois servos fiquem bloqueados em simultâneo. Junto aos servos coloca-se um condensador eletrolítico de \SI{1000}{\micro\farad} para absorver os picos. Todas as massas são ligadas num ponto comum.
+A solução inicial previa uma bateria LiPo 2S com dois reguladores, um de \SI{6}{\volt} para os servos e outro de \SI{5}{\volt} para a eletrónica. Na montagem final optou-se por uma fonte externa de \SI{5}{\volt}, que alimenta diretamente a NUCLEO (entrada E5V) e os servos. A solução é mais simples, dispensa os reguladores e o carregamento da bateria e permite usar a plataforma durante o tempo que for preciso nos ensaios. Os MG996R funcionam entre 4,8 e \SI{7.2}{\volt} \cite{mg996r}, pelo que os \SI{5}{\volt} servem, com um binário um pouco inferior ao que teriam a \SI{6}{\volt}. A fonte tem de fornecer pelo menos \SI{3}{\ampere} para suportar os picos de corrente dos dois servos sem que a tensão da NUCLEO desça. A bateria fica como melhoria futura (capítulo~\ref{ch:conclusao}).
 
-A tensão da bateria é medida por um divisor resistivo ligado a uma entrada analógica. Com $R_1 = \SI{10}{\kilo\ohm}$ e $R_2 = \SI{4.7}{\kilo\ohm}$, os \SI{8.4}{\volt} da bateria carregada correspondem a \SI{2.69}{\volt} no \gls{adc}, abaixo do limite de \SI{3.3}{\volt}.
+A entrada tem um interruptor geral, que desliga todo o sistema. A alimentação dos servos passa ainda por um relé (módulo KY-019, com contactos para \SI{10}{\ampere}), comandado pelo pino PC0 (A1). O relé está aberto quando o microcontrolador arranca e só fecha depois de o sinal \gls{pwm} estar estável na posição de repouso, o que evita o salto dos servos ao ligar. O firmware abre o relé quando deteta uma falha (erro da \acrshort{imu} ou inclinação acima de \SI{55}{\degree}) e também a pedido, com o comando \texttt{pw 0}. Junto aos servos fica um condensador eletrolítico de \SI{1000}{\micro\farad} para absorver os picos de corrente. Todas as massas estão ligadas num ponto comum.
 
-O corte dos servos é feito por um interruptor basculante comum de dois polos (DPST), como o RS PRO 793-2575, montado na caixa. O primeiro polo está em série com a alimentação dos servos e corta-a fisicamente quando o interruptor é desligado. O segundo liga uma entrada digital à massa: com o interruptor ligado a entrada lê 0; quando é desligado o contacto abre, a resistência interna de \textit{pull-up} leva a entrada a 1 e o microcontrolador passa ao estado de falha. Como o equipamento é tratado como um brinquedo (capítulo~\ref{ch:seguranca}), não é exigido um botão de paragem de emergência segundo a EN ISO 13850; um interruptor comum é suficiente para parar o movimento de forma independente do software.
+A tabela~\ref{tab:energia} resume o balanço de corrente a partir da fonte de \SI{5}{\volt}. Os valores assinalados como estimados não foram medidos; os restantes vêm das folhas de características ou de cálculo.
 
 \begin{table}[H]
 \centering\small
-\caption{Balanço energético estimado.}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4cm}YYY}
+\caption{Balanço de corrente a partir da fonte de \SI{5}{\volt}.}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.4cm}YY>{\raggedright\arraybackslash}p{3.0cm}}
 \toprule
-Carga & Tensão & Corrente típica & Corrente de pico\\\midrule
-2 servos MG996R & \SI{6}{\volt} & \SI{0.5}{\ampere} (total, estimado) & \SI{5}{\ampere} (bloqueio)\\
-NUCLEO-F767ZI + \acrshort{imu} + Bluetooth & \SI{5}{\volt} & \SI{0.35}{\ampere} (estimado) & \SI{0.5}{\ampere}\\
+Carga & Corrente típica & Corrente de pico & Origem\\\midrule
+2 servos MG996R & 0,5 a \SI{1}{\ampere} (total) & \SI{2.5}{\ampere} por servo (bloqueio) & Estimado; bloqueio da folha de características \cite{mg996r}\\
+NUCLEO-F767ZI & \SI{0.2}{\ampere} & \SI{0.3}{\ampere} & Estimado\\
+Bobina do relé KY-019 & \SI{0.07}{\ampere} & \SI{0.07}{\ampere} & Estimado (bobina de \SI{5}{\volt})\\
+GY-85 e HM-12 & $<\SI{0.05}{\ampere}$ & $<\SI{0.05}{\ampere}$ & Estimado\\
+\acrshort{led} RGB & \SI{12}{\milli\ampere} & \SI{12}{\milli\ampere} & Calculado ($3\times\SI{4}{\milli\ampere}$)\\
 \midrule
-Potência média & \multicolumn{3}{p{9cm}}{$\approx \SI{3}{\watt} + \SI{1.75}{\watt} \approx \SI{4.8}{\watt}$; cerca de \SI{5.6}{\watt} à saída da bateria, com rendimento de 85\,\% nos reguladores}\\
+Total & 0,8 a \SI{1.4}{\ampere} & \SI{5.4}{\ampere} (dois servos bloqueados) & \\
 \bottomrule
 \end{tabularx}
 \label{tab:energia}
 \end{table}
 
-Uma bateria de \SI{2200}{\milli\ampere\hour} armazena cerca de \SI{16}{\watt\hour}. Usando apenas 80\,\% dessa energia, a autonomia estimada é de $16 \times 0{,}8 / 5{,}6 \approx \SI{2.3}{\hour}$, bem acima dos \SI{30}{\minute} do requisito RNF7. As correntes típicas são estimativas e serão medidas no ensaio T-ALIM.
+Em funcionamento normal, o consumo total fica entre 0,8 e \SI{1.4}{\ampere}, o que deixa uma margem de pelo menos o dobro numa fonte de \SI{3}{\ampere}. O pico de \SI{5.4}{\ampere} só aconteceria com os dois servos bloqueados ao mesmo tempo, situação que o software evita ao limitar o curso de cada servo a \SI{50}{\degree} (\textit{roll}) e \SI{40}{\degree} (\textit{pitch}) e a sua velocidade a \SI{50}{\degree\per\second}. Nos ensaios a placa nunca reiniciou, o que indica que a tensão não desceu abaixo do mínimo da NUCLEO.
+
+\subsection{Dimensionamento elétrico}
+\textbf{Corrente nos pinos.} Cada pino do STM32F767ZI fornece no máximo \SI{25}{\milli\ampere} e o conjunto dos pinos \SI{120}{\milli\ampere} \cite{stm32}. As cargas ligadas diretamente aos pinos são as três cores do \acrshort{led} (cerca de \SI{4}{\milli\ampere} cada, secção~\ref{sec:sinalizacao}), a entrada do módulo do relé, que comanda um transístor através de uma resistência e consome poucos miliamperes, e as entradas de sinal dos servos, de alta impedância. A corrente total fica abaixo de \SI{20}{\milli\ampere}, bem dentro dos limites.
+
+\textbf{Níveis lógicos.} O microcontrolador trabalha a \SI{3.3}{\volt}. As saídas para o módulo Bluetooth, os servos e o relé são de \SI{3.3}{\volt}, nível que os módulos reconhecem como alto: os servos responderam corretamente ao sinal de \SI{3.3}{\volt} em todos os ensaios e o módulo do relé só precisa de pôr o transístor de comando em condução. As entradas do microcontrolador (TXD do módulo Bluetooth e barramento \acrshort{i2c}) estão nos pinos PG9, PB8 e PB9, que toleram \SI{5}{\volt}, pelo que não é necessário conversor de níveis mesmo que algum módulo use \textit{pull-ups} a \SI{5}{\volt}.
+
+\textbf{Comando das cargas.} O microcontrolador não alimenta diretamente nenhuma carga de potência. A bobina do relé é comandada pelo transístor do próprio módulo KY-019, que inclui o díodo de roda livre, e os servos recebem apenas o sinal \acrshort{pwm}, sendo a sua alimentação tirada da fonte através do relé.
+
+\textbf{Proteções.} O sistema tem um interruptor geral, o corte dos servos pelo relé e o condensador de \SI{1000}{\micro\farad} junto aos servos. Não foi colocado fusível: a proteção contra curto-circuito depende da proteção interna da fonte. A tensão máxima, \SI{5}{\volt}, cumpre o limite de \SI{24}{\volt} para brinquedos elétricos (RNF11).
+
 
 \section{Esquema elétrico}
-O esquema elétrico está dividido em duas partes: as ligações de sinal entre a NUCLEO e os módulos (figura~\ref{fig:esq-sinal}) e o circuito de alimentação (figura~\ref{fig:esq-alim}). Nas figuras, os nomes \texttt{+5V}, \texttt{+6V\_SERVO}, \texttt{VBAT\_ADC} e GND indicam ligações à mesma rede. A tabela~\ref{tab:pinos} resume os pinos usados.
+\label{sec:esquema}
+O esquema elétrico está dividido em duas partes: as ligações de sinal entre a NUCLEO e os módulos (figura~\ref{fig:esq-sinal}) e o circuito de alimentação (figura~\ref{fig:esq-alim}). Nas figuras, os nomes \texttt{+5V}, \texttt{+5V\_SERVO} e GND indicam ligações à mesma rede. A tabela~\ref{tab:pinos} resume os pinos usados.
 
 \begin{figure}[H]
 \centering
@@ -202,10 +221,10 @@ O esquema elétrico está dividido em duas partes: as ligações de sinal entre 
   fio/.style={thick}]
 % ---------------- NUCLEO ----------------
 \draw[thick, fill=blue!6] (6,-4.6) rectangle (12.5,4.6);
-\node[tit] at (9.25,-0.75) {NUCLEO-\\F767ZI};
-\foreach \y/\t in {4.0/{PB8 (D15) I2C1\_SCL}, 3.4/{PB9 (D14) I2C1\_SDA}, 1.4/{PG14 (D1) USART6\_TX}, 0.8/{PG9 (D0) USART6\_RX}, -1.6/{PA3 (A0) ADC}, -2.6/{PF13 (D7) GPIO}}
+\node[tit] at (9.25,-3.1) {NUCLEO-\\F767ZI};
+\foreach \y/\t in {4.0/{PB8 (D15) I2C1\_SCL}, 3.4/{PB9 (D14) I2C1\_SDA}, 1.4/{PG14 (D1) USART6\_TX}, 0.8/{PG9 (D0) USART6\_RX}, -1.6/{PC0 (A1) GPIO}}
   {\node[pin, anchor=west] at (6.05,\y) {\t};}
-\foreach \y/\t in {4.0/{5V}, 3.4/{GND}, 2.3/{PD15 (D9) TIM4\_CH4}, 0.9/{PE9 (D6) GPIO}, -0.1/{PE11 (D5) GPIO}, -1.4/{PD14 (D10) TIM4\_CH3}, -3.6/{E5V}, -4.2/{GND}}
+\foreach \y/\t in {4.0/{5V}, 3.4/{GND}, 2.3/{PD15 (D9) TIM4\_CH4}, 1.3/{PE11 (D5) GPIO}, 0.3/{PE9 (D6) GPIO}, -0.7/{PF13 (D7) GPIO}, -2.2/{PD14 (D10) TIM4\_CH3}, -3.6/{E5V}, -4.2/{GND}}
   {\node[pin, anchor=east] at (12.45,\y) {\t};}
 % ---------------- GY-85 ----------------
 \draw[thick, fill=green!10] (0.4,2.1) rectangle (3.0,4.9);
@@ -223,65 +242,74 @@ O esquema elétrico está dividido em duas partes: as ligações de sinal entre 
 \draw[fio] (3,0.2) -- (4.9,0.2) |- (6,0.8);
 \draw[fio] (3,-0.2) -- (3.5,-0.2) node[net, right]{+5V};
 \draw[fio] (3,-0.55) -- (3.5,-0.55) node[net, right]{GND};
-% ---------------- ADC e emergência ----------------
-\draw[fio] (6,-1.6) -- (5.2,-1.6) node[net, left]{VBAT\_ADC};
-\draw[fio] (6,-2.6) -- (4.6,-2.6) to[ncs, l_={\scriptsize S2b (interruptor, 2.\textordmasculine{} polo)}] (4.6,-4.2) node[ground]{};
+% ---------------- relé ----------------
+\draw[thick, fill=red!10] (0.4,-4.3) rectangle (3.0,-1.3);
+\node[tit] at (1.7,-1.75) {Relé\\KY-019};
+\foreach \y/\t in {-2.6/S, -3.2/+, -3.8/{$-$}}{\node[pin, anchor=east] at (2.95,\y) {\t};}
+\draw[fio] (3,-2.6) -- (4.5,-2.6) |- (6,-1.6);
+\draw[fio] (3,-3.2) -- (3.5,-3.2) node[net, right]{+5V};
+\draw[fio] (3,-3.8) -- (3.5,-3.8) node[net, right]{GND};
 % ---------------- alimentação da NUCLEO ----------------
 \draw[fio] (12.5,4.0) -- (13.1,4.0) node[net, right]{+5V};
 \draw[fio] (12.5,3.4) -- (13.1,3.4) node[net, right]{GND};
 \draw[fio] (12.5,-3.6) -- (13.1,-3.6) node[net, right]{+5V};
 \draw[fio] (12.5,-4.2) -- (13.1,-4.2) node[net, right]{GND};
-% ---------------- LEDs de estado ----------------
-\draw[fio] (12.5,0.9) to[R, l={\scriptsize $R_3$ \SI{330}{\ohm}}] (14.4,0.9) to[led, l={\scriptsize LED verde}] (16.2,0.9) -- (16.5,0.9) node[net, right]{GND};
-\draw[fio] (12.5,-0.1) to[R, l_={\scriptsize $R_4$ \SI{330}{\ohm}}] (14.4,-0.1) to[led, l_={\scriptsize LED vermelho}] (16.2,-0.1) -- (16.5,-0.1) node[net, right]{GND};
+% ---------------- LED RGB ----------------
+\begin{scope}
+\ctikzset{bipoles/length=0.7cm}
+\foreach \y/\c in {1.3/R, 0.3/G, -0.7/B}{
+  \draw[fio] (12.5,\y) to[R] (14.2,\y) to[led] (15.6,\y) -- (16.2,\y);
+  \node[pin] at (15.0,\y+0.45) {\c};
+}
+\end{scope}
+\draw[fio] (16.2,1.3) -- (16.2,-1.1) -- (16.6,-1.1) node[net, right]{GND};
+\node[font=\scriptsize, align=center] at (14.0,-1.4) {\acrshort{led} RGB (cátodo comum)};
 % ---------------- Servos ----------------
-\foreach \ys/\nome in {2.3/{Servo \textit{roll}}, -1.4/{Servo \textit{pitch}}}{
+\foreach \ys/\nome in {2.3/{Servo \textit{roll}}, -2.2/{Servo \textit{pitch}}}{
   \draw[thick, fill=gray!15] (17.6,\ys-1.1) rectangle (19.8,\ys+0.9);
   \node[tit] at (18.7,\ys+0.55) {\nome};
   \node[pin, anchor=west] at (17.65,\ys) {Sinal};
   \node[pin, anchor=east] at (19.75,\ys-0.3) {V+};
   \node[pin, anchor=east] at (19.75,\ys-0.8) {GND};
-  \draw[fio] (19.8,\ys-0.3) -- (20.3,\ys-0.3) node[net, right]{+6V\_SERVO};
+  \draw[fio] (19.8,\ys-0.3) -- (20.3,\ys-0.3) node[net, right]{+5V\_SERVO};
   \draw[fio] (19.8,\ys-0.8) -- (20.3,\ys-0.8) node[net, right]{GND};
-  \draw[fio] (12.5,\ys) -- (17.6,\ys);
 }
+\draw[fio] (12.5,2.3) -- (17.6,2.3);
+\draw[fio] (12.5,-2.2) -- (17.6,-2.2);
 \end{tikzpicture}
-\caption{Esquema elétrico: ligações de sinal entre a NUCLEO-F767ZI, os módulos e os \acrshort{led} de estado.}
+\caption{Esquema elétrico: ligações de sinal entre a NUCLEO-F767ZI, os módulos, o relé e o \acrshort{led} RGB ($R_3$ a $R_5$ de \SI{330}{\ohm}).}
 \label{fig:esq-sinal}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \begin{circuitikz}[scale=0.85, transform shape, font=\small]
-% bateria, fusível e interruptor
-\draw (0,0) to[battery1, l={Bateria LiPo 2S}, a={\SI{7.4}{\volt}}, invert] (0,3)
-      to[fuse, l={F1}] (2.6,3)
-      to[spst, l={SW1}] (5,3) node[circ]{};
-\node[above, font=\scriptsize\ttfamily, text=blue!60!black] at (5,3.05) {VBAT};
-% divisor de tensão
-\draw (5,3) to[R, l_={$R_1$ \SI{10}{\kilo\ohm}}] (5,1.5) node[circ]{}
-      to[R, l_={$R_2$ \SI{4.7}{\kilo\ohm}}] (5,0);
-\draw (5,1.5) -- (5.9,1.5) node[right, font=\scriptsize\ttfamily, text=blue!60!black]{VBAT\_ADC};
-% regulador 5 V
-\draw (5,3) -- (7.2,3);
-\draw[thick, fill=orange!15] (7.2,2.4) rectangle (9.4,3.6);
-\node[align=center, font=\scriptsize] at (8.3,3) {Regulador\\\textit{buck} \SI{5}{\volt}};
-\draw (8.3,2.4) -- (8.3,0);
-\draw (9.4,3) -- (10.2,3) node[right, font=\scriptsize\ttfamily, text=blue!60!black]{+5V};
-% ramo dos servos com emergência
-\draw (5,3) -- (5,5) to[ncs] (7.2,5);
-\node[font=\scriptsize, align=center] at (5.6,5.75) {S2a: interruptor de corte\\(1.\textordmasculine{} polo)};
-\draw (7.2,5) -- (8.4,5);
-\draw[thick, fill=orange!15] (8.4,4.4) rectangle (10.6,5.6);
-\node[align=center, font=\scriptsize] at (9.5,5) {\acrshort{ubec}\\\SI{6}{\volt}, $\geq$\SI{5}{\ampere}};
-\draw (9.5,4.4) -- (9.5,4.1) -- (11.3,4.1) -- (11.3,0);
-\draw (10.6,5) -- (12.4,5) to[C, l={$C_1$ \SI{1000}{\micro\farad}}] (12.4,0);
-\draw (12.4,5) -- (13.2,5) node[right, font=\scriptsize\ttfamily, text=blue!60!black]{+6V\_SERVO};
+% fonte e interruptor geral
+\draw (0,0) to[V, l={Fonte}, a={\SI{5}{\volt}, $\geq$\SI{3}{\ampere}}, invert] (0,3)
+      to[spst, l={SW1 (geral)}] (3,3) node[circ]{};
+\node[above, font=\scriptsize\ttfamily, text=blue!60!black] at (3,3.05) {+5V};
+% NUCLEO e módulos
+\draw (3,3) -- (3,1.8) node[right, font=\scriptsize, align=left]{NUCLEO (E5V), GY-85,\\HM-12, bobina do relé};
+% relé
+\draw (3,3) -- (5,3);
+\draw[thick, fill=red!10] (5,2.2) rectangle (8.2,3.8);
+\node[align=center, font=\scriptsize] at (6.6,3.3) {Relé KY-019};
+\node[font=\scriptsize] at (5.35,2.6) {COM};
+\node[font=\scriptsize] at (7.9,2.6) {NO};
+\draw (5.6,2.85) -- (6.4,2.85) -- (7.0,3.05);
+\draw (7.1,2.85) -- (7.6,2.85);
+\draw (5,3) -- (5.6,2.85);
+\draw (7.6,2.85) -- (8.2,3);
+\node[font=\scriptsize, align=center] at (6.6,4.35) {comandado por PC0 (A1)};
+\draw (8.2,3) -- (10,3) node[circ]{};
+\node[above, font=\scriptsize\ttfamily, text=blue!60!black] at (10,3.05) {+5V\_SERVO};
+\draw (10,3) to[C, l={$C_1$ \SI{1000}{\micro\farad}}] (10,0);
+\draw (10,3) -- (12,3) node[right, font=\scriptsize]{V+ dos servos};
 % massa
-\draw (0,0) -- (12.4,0);
-\draw (6.2,0) node[ground]{};
+\draw (0,0) -- (12,0) node[right, font=\scriptsize]{GND comum};
+\draw (5,0) node[ground]{};
 \end{circuitikz}
-\caption{Esquema elétrico: circuito de alimentação. S2a e S2b são os dois polos do mesmo interruptor de corte dos servos.}
+\caption{Esquema elétrico: circuito de alimentação.}
 \label{fig:esq-alim}
 \end{figure}
 
@@ -297,22 +325,23 @@ Sinal & Pino & Periférico & Ligação\\\midrule
 \acrshort{pwm} servo \textit{pitch} & PD14 (D10) & TIM4\_CH3 & Sinal do servo 2\\
 \acrshort{uart} TX & PG14 (D1) & USART6 & RXD do módulo Bluetooth\\
 \acrshort{uart} RX & PG9 (D0) & USART6 & TXD do módulo Bluetooth\\
-Tensão da bateria & PA3 (A0) & \acrshort{adc} & Divisor resistivo ($R_1$, $R_2$)\\
-Interruptor de corte & PF13 (D7) & GPIO com \textit{pull-up} & 2.\textordmasculine{} polo do interruptor S2b\\
-Alimentação & E5V & -- & Saída do regulador de \SI{5}{\volt}\\
-\acrshort{led} verde & PE9 (D6) & GPIO & $R_3$ e \acrshort{led} verde externo\\
-\acrshort{led} vermelho & PE11 (D5) & GPIO & $R_4$ e \acrshort{led} vermelho externo\\
+Relé dos servos & PC0 (A1) & GPIO & Entrada S do módulo KY-019\\
+Alimentação & E5V & -- & Fonte de \SI{5}{\volt}\\
+\acrshort{led} vermelho & PE11 (D5) & GPIO & $R_3$ e cor vermelha do \acrshort{led} RGB\\
+\acrshort{led} verde & PE9 (D6) & GPIO & $R_4$ e cor verde do \acrshort{led} RGB\\
+\acrshort{led} azul & PF13 (D7) & GPIO & $R_5$ e cor azul do \acrshort{led} RGB\\
 \bottomrule
 \end{tabularx}
 \label{tab:pinos}
 \end{table}
 
-Os pinos foram escolhidos nos conectores compatíveis com Arduino da placa, o que facilita a cablagem com fios Dupont, e devem ser confirmados com o manual da NUCLEO antes da montagem. Para alimentar a placa pela entrada E5V é necessário mudar o \textit{jumper} de seleção de alimentação. O GY-85 e o módulo Bluetooth são alimentados a partir do pino de \SI{5}{\volt} da NUCLEO; o GY-85 tem regulador próprio e o módulo Bluetooth deve ter a gama de tensão confirmada na respetiva ficha técnica.
+Os pinos foram escolhidos nos conectores compatíveis com Arduino da placa, o que facilita a cablagem com fios Dupont. Para alimentar a placa pela entrada E5V é necessário mudar o \textit{jumper} de seleção de alimentação. O GY-85, o módulo Bluetooth e a bobina do relé são alimentados a partir dos \SI{5}{\volt}; o GY-85 tem regulador próprio. Os pinos PE9 e PE11 eram inicialmente usados para os servos, mas passaram para o TIM4 (PD15 e PD14), libertando-os para o \acrshort{led}.
 
 \section{Arquitetura de software}
+O firmware foi desenvolvido em C++ e corre diretamente na NUCLEO, sem depender do telemóvel nem do PC (RNF6). Esta secção descreve a sua organização, a temporização, a malha de controlo e os parâmetros usados, a máquina de estados e o protocolo de comunicação, e termina com a página web de comando.
 
 \subsection{Organização em camadas}
-O software está organizado em três camadas (figura~\ref{fig:camadas}). A camada inferior é a biblioteca \gls{hal} do fabricante, que dá acesso aos periféricos. Por cima dela ficam os controladores de dispositivo (\textit{drivers}), um por componente, que escondem os detalhes de cada circuito. A camada de serviços contém a fusão sensorial, o controlo, o protocolo de comunicação, a supervisão e o registo. A aplicação, no topo, implementa a máquina de estados que coordena tudo.
+O software está organizado em três camadas (figura~\ref{fig:camadas}). A camada inferior é o núcleo Arduino para STM32 (STM32duino), construído sobre a biblioteca \gls{hal} do fabricante, que dá acesso aos periféricos; o projeto é compilado com o PlatformIO. Por cima dela ficam os controladores de dispositivo (\textit{drivers}), um por componente, que escondem os detalhes de cada circuito. A camada de serviços contém a fusão sensorial, o controlo, o protocolo de comunicação, a supervisão e o registo. A aplicação, no topo, implementa a máquina de estados que coordena tudo.
 
 \begin{figure}[H]
 \centering
@@ -328,8 +357,8 @@ O software está organizado em três camadas (figura~\ref{fig:camadas}). A camad
 \node[cam, minimum width=2.95cm, below=0.25cm of fus.south west, anchor=north west, fill=orange!10] (dimu) {Driver GY-85};
 \node[cam, minimum width=2.95cm, right=of dimu, fill=orange!10] (dsrv) {Driver servos};
 \node[cam, minimum width=2.95cm, right=of dsrv, fill=orange!10] (dbt) {Driver Bluetooth};
-\node[cam, minimum width=2.95cm, right=of dbt, fill=orange!10] (dadc) {Driver bateria};
-\node[cam, minimum width=12cm, below=0.25cm of dimu.south west, anchor=north west, fill=gray!15] (hal) {\acrshort{hal} STM32 (I2C, TIM, USART, ADC, GPIO, IWDG)};
+\node[cam, minimum width=2.95cm, right=of dbt, fill=orange!10] (dadc) {Relé e \acrshort{led}};
+\node[cam, minimum width=12cm, below=0.25cm of dimu.south west, anchor=north west, fill=gray!15] (hal) {STM32duino sobre a \acrshort{hal} (I2C, TIM, USART, GPIO, \textit{flash})};
 \node[cam, minimum width=12cm, below=0.25cm of hal.south west, anchor=north west, fill=gray!30] (hw) {Hardware};
 \end{tikzpicture}
 \caption{Camadas do software.}
@@ -339,31 +368,27 @@ O software está organizado em três camadas (figura~\ref{fig:camadas}). A camad
 Esta organização permite testar cada módulo isoladamente (capítulo~\ref{ch:testes}) e trocar um componente, por exemplo a \gls{imu}, alterando apenas o respetivo \textit{driver}. Foi o que aconteceu na passagem da MPU6050 para o GY-85, que só afeta o \textit{driver} do sensor.
 
 \subsection{Execução e temporização}
-O software não usa sistema operativo. A temporização é garantida por um temporizador que gera uma interrupção a \SI{200}{\hertz} (\SI{5}{\milli\second}). Em cada interrupção lê-se a \gls{imu}, atualiza-se a estimativa de atitude e corre-se o supervisor. O controlador corre a \SI{50}{\hertz}, sincronizado com o período do sinal \gls{pwm}, porque não adianta calcular comandos mais depressa do que o servo os consegue receber. Esta separação segue a prática dos controladores de voo, em que a estimação e o controlo correm a frequências diferentes \cite{px4ctrl,ardupilotatt}.
-
-A receção da porta série é feita por interrupção para um \textit{buffer} circular. A interpretação das mensagens, o envio de telemetria e o registo correm no ciclo principal, fora das interrupções, para não atrasar o controlo. Um \textit{watchdog} independente (IWDG) é renovado em cada ciclo de controlo: se o programa bloquear, o microcontrolador reinicia e arranca no estado seguro.
+O software não usa sistema operativo. O ciclo principal verifica constantemente as portas série e, de \SI{5}{\milli\second} em \SI{5}{\milli\second} (\SI{200}{\hertz}), executa um passo de controlo completo (tabela~\ref{tab:tarefas}): lê a \gls{imu}, atualiza a estimativa de atitude, verifica os limites de segurança, calcula os comandos e atualiza os servos. O instante de cada passo é calculado a partir do anterior, para que o período se mantenha mesmo que uma iteração demore mais; quando um passo se atrasa, é contado como atraso e o ciclo volta a sincronizar. A versão inicial previa correr o controlo a \SI{50}{\hertz} dentro de uma interrupção, mas correr tudo no mesmo passo de \SI{200}{\hertz} revelou-se mais simples e o tempo de cálculo cabe com folga no período.
 
 \begin{table}[H]
 \centering\small
 \caption{Tarefas e frequências de execução.}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4cm}p{2.2cm}Y}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.6cm}p{2.2cm}Y}
 \toprule
 Tarefa & Frequência & Contexto\\\midrule
-Leitura da \acrshort{imu} e fusão & \SI{200}{\hertz} & Interrupção do temporizador\\
-Supervisor (limites, \textit{timeouts}) & \SI{200}{\hertz} & Interrupção do temporizador\\
-Controlo e atualização dos servos & \SI{50}{\hertz} & Interrupção do temporizador (1 em cada 4)\\
-Receção Bluetooth & Por byte & Interrupção da USART\\
-Interpretação de mensagens & Contínua & Ciclo principal\\
-Telemetria para o telemóvel & \SI{10}{\hertz} & Ciclo principal\\
-Registo para o PC & \SI{50}{\hertz} & Ciclo principal\\
-Leitura da bateria & \SI{1}{\hertz} & Ciclo principal\\
+Leitura da \acrshort{imu} e fusão & \SI{200}{\hertz} & Passo de controlo\\
+Verificação de limites e falhas & \SI{200}{\hertz} & Passo de controlo\\
+Controlo e atualização dos servos & \SI{200}{\hertz} & Passo de controlo\\
+Receção e interpretação de mensagens & Contínua & Ciclo principal (USB e Bluetooth)\\
+Atualização do \acrshort{led} RGB & Contínua & Ciclo principal\\
+Telemetria para o telemóvel & \SI{10}{\hertz} & Passo de controlo (1 em cada 20)\\
 \bottomrule
 \end{tabularx}
 \label{tab:tarefas}
 \end{table}
 
 \subsection{Malha de controlo}
-A figura~\ref{fig:malha} mostra a malha de controlo de um eixo. A referência $r$ é a inclinação do telemóvel (modo de seguimento) ou zero (modo de nivelamento). Antes de chegar ao controlador, a referência passa por um limitador de amplitude e de velocidade. O controlador \gls{pid} calcula a correção, à qual se pode somar uma compensação antecipativa da inclinação da base, medida por uma segunda \gls{imu}, se for instalada. O comando final é saturado e convertido em largura de impulso através da calibração do servo.
+A figura~\ref{fig:malha} mostra a malha de controlo de um eixo. A referência $r$ é a inclinação do telemóvel (modo de seguimento) ou zero (modo de nivelamento). No modo de seguimento, a referência é limitada a $\pm\SI{45}{\degree}$ e suavizada por um filtro de primeira ordem (constante de tempo de \SI{0.15}{\second}), para que os saltos do telemóvel não passem diretamente para os servos. O erro passa por uma zona morta de \SI{0.3}{\degree}, que evita micro-correções contínuas por causa do ruído da medida. O controlador \gls{pid} calcula a correção, à qual se soma uma compensação antecipativa (\textit{feedforward}) proporcional à própria referência, que dá logo ao servo o ângulo aproximado e deixa ao \gls{pid} apenas a correção do erro. O comando final é saturado a \SI{50}{\degree} em \textit{roll} e \SI{40}{\degree} em \textit{pitch} em relação à posição de nível, para proteger a mecânica, e passa por um limitador de velocidade (\SI{50}{\degree\per\second}) antes de ser convertido em largura de impulso.
 
 \begin{figure}[H]
 \centering
@@ -373,17 +398,17 @@ A figura~\ref{fig:malha} mostra a malha de controlo de um eixo. A referência $r
   sig/.style={-{Latex[length=2mm]}, thick},
   node distance=0.55cm]
 \node (r) {$r$};
-\node[bl, right=of r] (lim) {Limitador};
+\node[bl, right=of r] (lim) {Limite e\\suavização};
 \node[sum, right=of lim] (s1) {$+$};
 \node[bl, right=of s1] (pid) {\acrshort{pid}};
 \node[sum, right=of pid] (s2) {$+$};
-\node[bl, right=of s2] (sat) {Saturação e\\calibração};
+\node[bl, right=of s2] (sat) {Saturação e\\velocidade};
 \node[bl, right=of sat] (servo) {Servo e\\mecânica};
 \node[right=0.6cm of servo] (y) {$\phi$};
 \node[bl, below=0.9cm of pid] (fus) {Fusão\\sensorial};
 \node[bl, below=0.9cm of servo] (imu) {\acrshort{imu}};
-\node[bl, above=0.7cm of s2] (ff) {\textit{Feedforward}\\(opcional)};
-\node[left=0.6cm of ff] (base) {inclinação da base};
+\node[bl, above=0.7cm of s2] (ff) {\textit{Feedforward}};
+\coordinate (base) at ($(lim.east)!0.5!(s1.west)$);
 \draw[sig] (r) -- (lim);
 \draw[sig] (lim) -- (s1);
 \draw[sig] (s1) -- node[above, font=\scriptsize]{$e$} (pid);
@@ -394,19 +419,42 @@ A figura~\ref{fig:malha} mostra a malha de controlo de um eixo. A referência $r
 \draw[sig] ($(servo.east)+(0.3,0)$) |- (imu);
 \draw[sig] (imu) -- (fus);
 \draw[sig] (fus) -| node[pos=0.9, left, font=\scriptsize]{$-$} (s1);
-\draw[sig] (base) -- (ff);
+\draw[sig] (base) |- (ff);
 \draw[sig] (ff) -- (s2);
 \end{tikzpicture}
 \caption{Malha de controlo de um eixo.}
 \label{fig:malha}
 \end{figure}
 
-O termo integral é limitado e congelado sempre que o comando satura, para evitar \textit{windup}. O termo derivativo é calculado sobre a medida, e não sobre o erro, para evitar picos quando a referência muda bruscamente, e é filtrado por um passa-baixo. Ao mudar de modo, o integrador é inicializado com o comando atual, para que a transição não provoque saltos (RF5).
+A tabela~\ref{tab:parametros} resume os parâmetros usados no protótipo final. Os ganhos do \gls{pid} foram afinados experimentalmente, com o comando \texttt{g}, partindo de $K_p = 1$ e aumentando $K_i$ até eliminar o erro em regime permanente sem provocar oscilação; $K_d$ amortece as oscilações dos servos. O ganho de \textit{feedforward} $k_{\text{ff}} = 1$ resulta da geometria do \textit{gimbal} em série, em que o ângulo da plataforma é igual ao do servo: o comando inicial é a própria referência e o \gls{pid} corrige apenas a diferença.
 
-Com o \textit{gimbal} em série, o ângulo de cada eixo é igual ao ângulo do veio do respetivo servo, a menos de um desvio de montagem. Usa-se, por isso, uma relação linear por eixo, $t = t_0 + k\,u$, em que $t_0$ é a largura de impulso que deixa a plataforma horizontal e $k$ o ganho em \si[per-mode=symbol]{\micro\second\per\degree}, ambos obtidos no ensaio de calibração T-SRV.
+\begin{table}[H]
+\centering\small
+\caption{Parâmetros do controlo usados no protótipo final, iguais nos dois eixos.}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.2cm}p{2.4cm}Y}
+\toprule
+Parâmetro & Valor & Origem\\\midrule
+$K_p$ & 1,0 & Afinação experimental\\
+$K_i$ & \SI{0.6}{\per\second} & Afinação experimental\\
+$K_d$ & \SI{0.08}{\second} & Afinação experimental\\
+Ganho de \textit{feedforward} $k_{\text{ff}}$ & 1,0 & Geometria do \textit{gimbal}; confirmado em ensaio (CTL-05)\\
+Limite do termo integral & $\pm\SI{15}{\degree}$ & Evitar saltos ao mudar de referência\\
+Coeficiente do filtro complementar $\alpha$ & 0,98 & $\tau \approx \SI{0.25}{\second}$ (equação~\eqref{eq:compl})\\
+Zona morta do erro & \SI{0.3}{\degree} & Evitar vibração dos servos\\
+Velocidade máxima dos servos & \SI{50}{\degree\per\second} & Suavidade e limitação da corrente\\
+Constante de tempo da referência (seguimento) & \SI{0.15}{\second} & Filtrar o tremor da mão\\
+Limite da referência & $\pm\SI{45}{\degree}$ & Evitar que o tabuleiro bata no quadro\\
+\bottomrule
+\end{tabularx}
+\label{tab:parametros}
+\end{table}
+
+O termo integral é limitado, para evitar \textit{windup}. O termo derivativo é calculado sobre a velocidade angular medida pelo giroscópio, e não sobre o erro, o que evita picos quando a referência muda bruscamente. Ao mudar de modo, o controlador é reiniciado e, ao entrar no modo de seguimento, a referência filtrada parte da inclinação atual da plataforma, para que a transição não provoque saltos (RF5).
+
+Com o \textit{gimbal} em série, o ângulo de cada eixo é igual ao ângulo do veio do respetivo servo, a menos de um desvio de montagem. Usa-se, por isso, uma relação linear por eixo: o curso de \SIrange{500}{2500}{\micro\second} corresponde a cerca de \SI{180}{\degree} do servo, e a posição de nível é $90^\circ + \textit{trim}$. O \textit{trim} de cada eixo pode ser acertado à mão ou aprendido automaticamente (comando \texttt{lt}): com a plataforma nivelada no modo de nivelamento, a posição atual dos servos passa a ser a de repouso.
 
 \subsection{Máquina de estados}
-A figura~\ref{fig:estados} mostra a máquina de estados da aplicação. O sistema arranca sempre desarmado, com os servos na posição neutra, e só passa a controlar a plataforma depois de calibrado e de receber uma ordem explícita para armar, à semelhança do que acontece nos drones.
+A figura~\ref{fig:estados} mostra a máquina de estados da aplicação e a tabela~\ref{tab:estados} descreve o comportamento e a cor do \acrshort{led} em cada estado. O modo de arranque é configurável (comando \texttt{sm}): no modo OFF, o sistema arranca com os servos na posição de repouso e só passa a controlar a plataforma depois de receber uma ordem explícita, à semelhança do passo de armar dos drones. Na configuração final optou-se por arrancar diretamente no modo de nivelamento, depois da calibração do giroscópio, para que a plataforma fique nivelada logo que é ligada, sem precisar do telemóvel.
 
 \begin{figure}[H]
 \centering
@@ -416,48 +464,50 @@ A figura~\ref{fig:estados} mostra a máquina de estados da aplicação. O sistem
   lab/.style={font=\scriptsize, align=center}]
 \node[est, fill=gray!10] (arr) at (0,0) {Arranque};
 \node[est] (cal) at (3.9,0) {Calibração};
-\node[est, fill=blue!8] (des) at (7.8,0) {Desarmado};
-\node[est, fill=green!10] (seg) at (4.8,-2.8) {Seguimento\\(telemóvel)};
-\node[est, fill=green!10] (niv) at (10.0,-2.8) {Nivelamento};
-\node[est, fill=yellow!20] (seguro) at (4.8,-5.6) {Modo seguro};
-\node[est, fill=red!15] (falha) at (0,-5.6) {Falha};
-\node[lab, text width=2.6cm] (qq) at (0,-3.0) {qualquer estado:\\corte dos servos\\ou erro da \acrshort{imu}};
+\node[est, fill=blue!8] (off) at (7.8,0) {Desligado\\(OFF)};
+\node[est, fill=cyan!10] (man) at (11.7,0) {Manual};
+\node[est, fill=green!10] (seg) at (4.8,-2.9) {Seguimento\\(telemóvel)};
+\node[est, fill=green!10] (niv) at (10.4,-2.9) {Nivelamento};
+\node[est, fill=yellow!20] (esp) at (4.8,-5.7) {À espera de dados\\(referência zero)};
+\node[est, fill=red!15] (falha) at (10.4,-5.7) {Falha\\(relé aberto)};
 
 \draw[tr] (arr) -- node[above, lab]{init OK} (cal);
-\draw[tr] (cal) -- node[above, lab]{calibrado} (des);
-\draw[tr] (des.south west) ++(0.3,0) -- node[left, lab, pos=0.45]{\texttt{m 3}} (seg.north);
-\draw[tr] (des.south east) ++(-0.3,0) -- node[right, lab, pos=0.45]{\texttt{m 2}} (niv.north);
+\draw[tr] (cal) -- node[above, lab]{calibrado} (off);
+\draw[tr, <->] (off) -- node[above, lab]{\texttt{m 1} / \texttt{m 0}} (man);
+\draw[tr] (off.south west) ++(0.3,0) -- node[left, lab, pos=0.45]{\texttt{m 3}} (seg.north);
+\draw[tr] (off.south east) ++(-0.3,0) -- node[right, lab, pos=0.45]{\texttt{m 2}} (niv.north);
 \draw[tr] ([yshift=2mm]seg.east) -- node[above, lab]{\texttt{m 2} / \texttt{m 3}} ([yshift=2mm]niv.west);
 \draw[tr] ([yshift=-2mm]niv.west) -- ([yshift=-2mm]seg.east);
-\draw[tr] ([xshift=-5mm]seg.south) -- node[left, lab]{perda de ligação\\ou bateria baixa} ([xshift=-5mm]seguro.north);
-\draw[tr] ([xshift=5mm]seguro.north) -- node[right, lab]{ligação\\reposta} ([xshift=5mm]seg.south);
-\draw[tr] (niv.south) |- node[pos=0.75, below, lab]{bateria baixa} (seguro.east);
-\draw[tr, dashed] (qq) -- (falha);
+\draw[tr] ([xshift=-5mm]seg.south) -- node[left, lab]{\SI{1}{\second} sem\\referências} ([xshift=-5mm]esp.north);
+\draw[tr] ([xshift=5mm]esp.north) -- node[right, lab]{referência\\recebida} ([xshift=5mm]seg.south);
+\draw[tr] (niv) -- node[right, lab]{erro da \acrshort{imu} ou\\inclinação $>\SI{55}{\degree}$} (falha);
+\draw[tr] (esp) -- node[below, lab]{idem} (falha);
 \end{tikzpicture}
-\caption{Máquina de estados da aplicação. Em qualquer estado armado, o comando \texttt{m 0} leva ao estado Desarmado.}
+\caption{Máquina de estados da aplicação. Em qualquer modo, o comando \texttt{m 0} (botão Parar) leva ao estado Desligado; o estado de falha também termina em Desligado, com o relé aberto. Na configuração final, o sistema passa da calibração diretamente a Nivelamento.}
 \label{fig:estados}
 \end{figure}
 
 \begin{table}[H]
 \centering\small
 \caption{Estados da aplicação.}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}Yp{3.2cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}Y>{\raggedright\arraybackslash}p{3.4cm}}
 \toprule
-Estado & Comportamento & \acrshort{led}\\\midrule
-Arranque & Inicializa periféricos e verifica a comunicação com os três sensores do GY-85 & Verde e vermelho\\
-Calibração & Com a plataforma parada, mede o desvio do giroscópio durante alguns segundos & Verde e vermelho\\
-Desarmado & Servos na posição neutra; aguarda ordem para armar & Vermelho fixo\\
-Seguimento & Segue a inclinação do telemóvel, com limites de amplitude e velocidade & Verde fixo (a piscar sem dados)\\
-Nivelamento & Mantém a plataforma horizontal & Verde fixo\\
-Modo seguro & Entra por perda de ligação ou bateria baixa; leva a referência a zero com rampa suave e aguarda nova ligação ou ordem para desarmar & Verde a piscar\\
-Falha & Entra por corte dos servos ou erro da \acrshort{imu}; servos sem comando (ou sem alimentação, se o interruptor estiver desligado); exige reinício & Vermelho a piscar\\
+Estado & Comportamento & \acrshort{led} RGB\\\midrule
+Arranque & Relé aberto; inicializa os periféricos, põe os servos na posição de repouso, lê a configuração da \textit{flash} e verifica o GY-85 & --\\
+Calibração & Com a plataforma parada, mede o desvio do giroscópio; no fim fecha o relé & Branco\\
+Desligado (OFF) & Servos na posição de repouso; aguarda ordem & Azul a piscar sem telemóvel; vermelho com telemóvel\\
+Manual & Servos comandados diretamente, para ensaios & Ciano\\
+Seguimento & Segue a inclinação do telemóvel, com limites de amplitude e velocidade & Amarelo\\
+À espera de dados & Seguimento sem referências há mais de \SI{1}{\second}; a referência passa a zero e a plataforma volta suavemente ao nível & Amarelo a piscar\\
+Nivelamento & Mantém a plataforma no ângulo pretendido (horizontal por omissão) & Verde\\
+Falha & Erro da \acrshort{imu} ou inclinação acima de \SI{55}{\degree}: abre o relé e passa a OFF & Vermelho a piscar durante \SI{5}{\second}\\
 \bottomrule
 \end{tabularx}
 \label{tab:estados}
 \end{table}
 
 \subsection{Protocolo de comunicação}
-As mensagens são linhas de texto ASCII curtas, com os campos separados por espaços. Cada comando termina com fim de linha ou, quando a aplicação não o envia, ao fim de \SI{50}{\milli\second} sem receber caracteres. O texto facilita a depuração, porque os mesmos comandos podem ser escritos à mão no campo de comandos da página ou num terminal série pelo USB. Não se usa \textit{checksum}: a ligação \gls{ble} já tem verificação de erros própria e, na porta série, cada mensagem é validada pelo número de campos e pelo formato numérico. Uma mensagem que não corresponda a nenhum comando é ignorada.
+A tabela~\ref{tab:protocolo} lista as mensagens usadas. As mensagens são linhas de texto ASCII curtas, com os campos separados por espaços. Cada comando termina com fim de linha ou, quando a aplicação não o envia, ao fim de \SI{50}{\milli\second} sem receber caracteres. O texto facilita a depuração, porque os mesmos comandos podem ser escritos à mão no campo de comandos da página ou num terminal série pelo USB. Não se usa \textit{checksum}: a ligação \gls{ble} já tem verificação de erros própria e, na porta série, cada mensagem é validada pelo número de campos e pelo formato numérico. Uma mensagem que não corresponda a nenhum comando é ignorada.
 
 \begin{table}[H]
 \centering\small
@@ -470,6 +520,9 @@ Comando & Sentido & Exemplo & Significado\\\midrule
 \texttt{c} & T $\rightarrow$ P & \texttt{c} & Calibrar o giroscópio (placa parada)\\
 \texttt{sp} \textit{roll pitch} & T $\rightarrow$ P & \texttt{sp 5 0} & Ângulo pretendido no modo de nivelamento\\
 \texttt{g} \textit{eixo kp ki kd} & T $\rightarrow$ P & \texttt{g b 1.2 0.2 0.05} & Ganhos do \gls{pid} (eixo \texttt{r}, \texttt{p} ou \texttt{b} para ambos)\\
+\texttt{z} & T $\rightarrow$ P & \texttt{z} & Definir a posição atual da plataforma como nível\\
+\texttt{save}, \texttt{load} & T $\rightarrow$ P & \texttt{save} & Gravar ou ler a configuração na memória \textit{flash}\\
+\texttt{pw} \textit{0/1} & T $\rightarrow$ P & \texttt{pw 0} & Cortar ou ligar a alimentação dos servos (relé)\\
 \texttt{?}, \texttt{s} & T $\rightarrow$ P & \texttt{?} & Pedir o estado; ligar ou desligar a telemetria\\
 Telemetria & P $\rightarrow$ T & \texttt{M3 R:1.2 P:-0.4 uR:0.8 uP:-0.3} & Modo, atitude medida e comando dos servos, a \SI{10}{\hertz}\\
 \bottomrule
@@ -477,16 +530,46 @@ Telemetria & P $\rightarrow$ T & \texttt{M3 R:1.2 P:-0.4 uR:0.8 uP:-0.3} & Modo,
 \label{tab:protocolo}
 \end{table}
 
-Existem ainda comandos usados apenas na afinação e nos ensaios (movimento manual dos servos, \textit{trim}, inversão de eixos e coeficiente do filtro), que não são usados pela página. Os ângulos de referência são saturados a $\pm\SI{20}{\degree}$ antes de chegarem ao controlador. Se, no modo de seguimento, não chegar nenhuma referência durante \SI{1}{\second}, a referência passa a zero e a plataforma volta suavemente à horizontal, o que cumpre o requisito RNF5.
+Existem ainda comandos usados apenas na afinação e nos ensaios (movimento manual dos servos, \textit{trim} e aprendizagem do \textit{trim}, inversão de eixos, coeficiente do filtro, velocidade máxima dos servos, zona morta e ganho de \textit{feedforward}), que a página principal não usa. A configuração (zero, \textit{trim}, ganhos, sentidos dos eixos e modo de arranque) é guardada na \textit{flash} do microcontrolador com o comando \texttt{save} e lida no arranque, o que evita repetir a afinação sempre que a placa é ligada. Os ângulos de referência são saturados a $\pm\SI{45}{\degree}$ antes de chegarem ao controlador. Se, no modo de seguimento, não chegar nenhuma referência durante \SI{1}{\second}, a referência passa a zero e a plataforma volta suavemente à horizontal, o que cumpre o requisito RNF5.
 
 \subsection{Aplicação do telemóvel}
-Em vez de uma aplicação nativa, a interface do telemóvel é uma página web escrita em HTML e JavaScript, guardada no repositório do projeto (\texttt{docs/index.html}). A página usa a interface Web Bluetooth para se ligar ao módulo HM-12 em \gls{ble}, através do serviço \texttt{FFE0} e da característica \texttt{FFE1}, e o evento \texttt{deviceorientation} do navegador para ler a inclinação do telemóvel.
+Em vez de uma aplicação nativa, a interface do telemóvel é uma página web escrita em HTML e JavaScript, guardada no repositório do projeto (pasta \texttt{docs}). A página usa a interface Web Bluetooth para se ligar ao módulo HM-12 em \gls{ble}, através do serviço \texttt{FFE0} e da característica \texttt{FFE1}, e o evento \texttt{deviceorientation} do navegador para ler a inclinação do telemóvel.
 
 O Safari do iPhone não suporta Web Bluetooth, por isso a página é aberta na Bluefy, um navegador gratuito para iOS e iPadOS que implementa esta interface e permite a uma página web comunicar diretamente com dispositivos \gls{ble} \cite{bluefy}. A Bluefy só permite o acesso ao Bluetooth a páginas servidas por HTTPS. Assim, evita-se desenvolver e instalar uma aplicação própria, e qualquer alteração à interface fica disponível apenas recarregando a página.
 
-A página permite ligar e desligar o Bluetooth, ativar os sensores, escolher o modo (seguir, nivelar ou parar), definir a posição atual do telemóvel como zero e pedir a calibração da \gls{imu}. Tem ainda opções para inverter ou trocar os eixos, ajustar a escala e limitar o ângulo enviado (entre \ang{5} e \ang{20}). Um gráfico mostra a inclinação do telemóvel e a da plataforma, recebida por telemetria, e um campo de texto permite enviar comandos manualmente nos ensaios. No modo de seguimento, a página envia a referência de \textit{roll} e \textit{pitch} a cada \SI{66}{\milli\second}, cerca de \SI{15}{\hertz}, e deixa de enviar quando fica em segundo plano.
+Existem duas páginas, que partilham o mesmo código de ligação e de leitura dos sensores. A página principal (figura~\ref{fig:app-principal}) é simples e pensada para o utilizador. Começa por dois passos numerados, ligar à mesa e ativar o movimento do telemóvel, e indica no topo se a mesa está ligada. Segue-se um gráfico com a inclinação do telemóvel e a da plataforma, até \ang{45}, e os botões para seguir o telemóvel, nivelar, definir o zero do telemóvel e o da plataforma e parar. Um texto curto explica o que fazer a seguir (por exemplo, pousar o telemóvel direito antes de definir o zero) e uma ligação no fundo abre a página de diagnóstico. A página de diagnóstico, usada nos ensaios e na afinação (figura~\ref{fig:app}), acrescenta o botão de calibração, que calibra o giroscópio e define também o zero da plataforma, e botões com posições fixas para o modo de nivelamento (por exemplo, \textit{pitch} de \ang{20} ou \ang{40}, ou um ângulo escrito à mão). Tem ainda opções para inverter ou trocar os eixos do telemóvel, ajustar a escala e limitar o ângulo enviado (até \ang{45}), um campo para escrever comandos e botões para pedir o estado, ligar a telemetria, ler os valores em bruto da \gls{imu} e mostrar a ajuda. Uma ligação no fundo volta à página principal. No modo de seguimento, as páginas enviam a referência de \textit{roll} e \textit{pitch} a cada \SI{66}{\milli\second}, cerca de \SI{15}{\hertz}, e deixam de enviar quando ficam em segundo plano.
 
-\acompletar{capturas de ecrã da página aberta na Bluefy}
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.42\textwidth}
+\centering
+\includegraphics[height=8.5cm]{figuras/app_principal_ligacao.jpg}
+\caption{Ligação e gráfico de inclinação}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.42\textwidth}
+\centering
+\includegraphics[height=8.5cm]{figuras/app_principal_comandos.jpg}
+\caption{Comandos}
+\end{subfigure}
+\caption{Página principal de comando, aberta na Bluefy.}
+\label{fig:app-principal}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.42\textwidth}
+\centering
+\includegraphics[height=8.5cm]{figuras/app_diag_modos.jpg}
+\caption{Modos e posições fixas}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.42\textwidth}
+\centering
+\includegraphics[height=8.5cm]{figuras/app_diag_comandos.jpg}
+\caption{Opções do telemóvel e comandos}
+\end{subfigure}
+\caption{Página de diagnóstico, usada na afinação e nos ensaios.}
+\label{fig:app}
+\end{figure}
 
 \section{Módulos do sistema}
 A tabela~\ref{tab:modulos} resume os módulos de software, as respetivas responsabilidades e interfaces.
@@ -503,10 +586,14 @@ Controlo & Calcular o comando de cada eixo & Referência, atitude, ganhos & Âng
 Driver servos & Converter ângulo em largura de impulso e gerar o \acrshort{pwm} & Ângulo de comando, calibração & Sinais \acrshort{pwm}\\
 Driver Bluetooth & Receber e enviar bytes pela \acrshort{uart} & \acrshort{uart} & \textit{Buffer} de receção\\
 Protocolo & Interpretar e validar mensagens; gerar telemetria & \textit{Buffer} de receção & Referências e comandos validados\\
-Supervisor & Verificar \textit{timeouts}, limites, bateria e interruptor de corte & Estado de todos os módulos & Eventos para a máquina de estados\\
-Aplicação & Gerir estados e modos & Eventos, comandos & Modo ativo, \acrshort{led}\\
-Registo & Enviar dados para o PC durante os ensaios & Variáveis internas & Linhas CSV pela porta série do ST-LINK\\
+Supervisor & Verificar \textit{timeouts}, limites e falhas da \acrshort{imu}; comandar o relé & Estado de todos os módulos & Mudanças de modo; corte dos servos\\
+Configuração & Gravar e ler os parâmetros na \textit{flash} & Comandos \texttt{save}, \texttt{load} & Zero, \textit{trim}, ganhos, sentidos, modo de arranque\\
+Aplicação & Gerir estados e modos & Eventos, comandos & Modo ativo, cor do \acrshort{led} RGB\\
+Registo & Enviar o estado e a telemetria para o PC durante os ensaios & Variáveis internas & Texto pela porta série do ST-LINK\\
 \bottomrule
 \end{tabularx}
 \label{tab:modulos}
 \end{table}
+
+\section{Síntese}
+O sistema final segue a arquitetura escolhida no capítulo~\ref{ch:estado-arte}: um \textit{gimbal} em série impresso em 3D, uma NUCLEO-F767ZI que lê o GY-85 a \SI{200}{\hertz}, estima a inclinação com um filtro complementar e controla dois servos MG996R com um \gls{pid} por eixo, e uma ligação \gls{ble} a uma página web no telemóvel. A alimentação por fonte de \SI{5}{\volt}, com interruptor geral e relé de corte dos servos, foi dimensionada para o consumo normal com margem, e todas as ligações respeitam os limites de corrente e os níveis lógicos do microcontrolador. As alterações em relação ao projeto inicial e os motivos que as justificaram são apresentados no capítulo seguinte.

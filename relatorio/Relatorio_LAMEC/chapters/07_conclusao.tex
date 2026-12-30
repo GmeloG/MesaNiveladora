@@ -1,26 +1,29 @@
 \chapter{Conclusões e Trabalho Futuro}
 \label{ch:conclusao}
 
+Este capítulo resume os resultados do trabalho face aos objetivos definidos no capítulo~\ref{ch:introducao} e indica as melhorias a fazer.
+
 \section{Conclusões}
-Este trabalho tem como objetivo o desenvolvimento de uma plataforma estabilizada de dois eixos, capaz de acompanhar a inclinação de um telemóvel e de se manter nivelada perante perturbações da base.
+Neste trabalho foi desenvolvida uma plataforma estabilizada de dois eixos, capaz de acompanhar a inclinação de um telemóvel e de se manter nivelada quando a base é inclinada.
 
-O estudo do estado da arte mostrou que este tipo de sistema pode ser construído com componentes de baixo custo. Os trabalhos analisados indicam que uma \gls{imu} associada a um filtro de fusão simples permite obter uma estimativa da atitude adequada ao controlo e que um controlador \gls{pid} é, em muitos casos, suficiente para estabilizar plataformas pequenas. Os métodos mais avançados trazem vantagens sobretudo quando existe um modelo fiável do sistema e acesso à velocidade ou à corrente dos atuadores, o que não acontece com servos de modelismo.
+O estudo do estado da arte mostrou que este tipo de sistema pode ser construído com componentes de baixo custo: uma \gls{imu} com um filtro de fusão simples dá uma estimativa da atitude adequada ao controlo, e um controlador \gls{pid} por eixo chega para estabilizar uma plataforma pequena acionada por servos de modelismo. O paralelismo com os drones trouxe para o projeto a separação entre estimação e controlo, a limitação do termo integral, o \textit{failsafe} perante perda de ligação e a ordem explícita antes de mover os atuadores.
 
-O paralelismo com os drones mostrou que o problema da plataforma é, em grande parte, um subconjunto do controlo de atitude de um multirrotor. A separação entre estimação e controlo, a limitação do termo integral, o \textit{failsafe} perante perda de ligação e o passo de armar antes de mover os atuadores foram transpostos diretamente para a arquitetura proposta.
+A estrutura mecânica, um \textit{gimbal} em série modelado em OpenSCAD e impresso em 3D, foi montada sem alterações ao modelo e permite movimentos amplos nos dois eixos sem acoplamento mecânico. O sistema final usa uma NUCLEO-F767ZI, um GY-85, dois servos MG996R e um módulo Bluetooth de modo duplo, e é comandado por uma página web, aberta no Chrome em Android ou na Bluefy em iPhone, o que evitou desenvolver uma aplicação nativa.
 
-A estrutura mecânica, modelada em OpenSCAD, é um \textit{gimbal} em série com os dois eixos a cruzarem-se no mesmo ponto, o que elimina o acoplamento mecânico entre eixos e simplifica a calibração dos servos. O hardware assenta numa NUCLEO-F767ZI, numa \gls{imu} GY-85, em dois servos MG996R e num módulo Bluetooth de modo duplo, com alimentação por bateria e regulação separada para os servos e para a eletrónica. O esquema elétrico e a atribuição de pinos ficaram definidos. O dimensionamento mostrou que o regulador dos servos tem de suportar os picos de corrente em bloqueio e que a autonomia estimada excede largamente o requisito. O software foi organizado em camadas e módulos com interfaces bem definidas, o que permitiu, por exemplo, trocar de sensor alterando apenas o respetivo \textit{driver}; para cada módulo foram definidos procedimentos e vetores de teste ligados aos requisitos.
+Durante a implementação, o projeto foi simplificado e melhorado em vários pontos. A bateria e os reguladores deram lugar a uma fonte externa de \SI{5}{\volt}, o interruptor de corte dos servos foi substituído por um relé comandado pelo microcontrolador, os dois \acrshort{led} por um \acrshort{led} RGB com mais estados, e a configuração passou a ser gravada na \textit{flash}. O controlo ganhou zona morta, \textit{feedforward} da referência e limite de velocidade dos servos. As principais dificuldades foram o Bluetooth no iPhone, a coerência dos sentidos dos eixos entre sensor, servos e telemóvel, e a alimentação dos servos no arranque; todas foram resolvidas.
 
-O custo estimado do protótipo é de cerca de 143~€, dentro do limite definido. A análise de segurança, feita considerando o equipamento como um brinquedo, mostrou que o protótipo cumpre os requisitos elétricos de base, como a tensão máxima e a inacessibilidade da eletrónica, mas que um produto comercial teria de proteger os pontos de entalamento e usar uma bateria com proteção própria.
+O custo estimado do protótipo final é de cerca de 117~€, menos do que o previsto na fase de projeto, sobretudo pela troca da bateria pela fonte externa. Na análise de segurança, feita considerando o equipamento como um brinquedo, o protótipo cumpre os requisitos elétricos de base, mas um produto comercial teria de proteger os pontos de entalamento e usar um transformador para brinquedos.
+
+Nos ensaios, a plataforma manteve-se nivelada com um erro de $\pm\SI{0.3}{\degree}$ com a base parada e de $\pm\SI{1}{\degree}$ com a base inclinada, acompanhou o telemóvel com um erro de $\pm\SI{0.4}{\degree}$ e atingiu $\pm\SI{45}{\degree}$ nos dois eixos. Os ensaios revelaram ainda um erro de escala do acelerómetro, de cerca de \SI{15}{\percent}, e uma falha da \gls{imu} que o firmware não detetava; ambos foram diagnosticados e corrigidos, e os ensaios repetidos com sucesso. Dos 21 requisitos, 16 foram verificados em ensaio, 3 são garantidos por projeto e 1 foi cumprido em parte; a alimentação por bateria (RNF7, desejável) ficou, por opção, fora desta versão.
 
 \section{Trabalho futuro}
-Os próximos passos do trabalho são os seguintes:
+Os próximos passos para melhorar o protótipo são:
 \begin{itemize}
-\item implementar e testar cada módulo de acordo com o capítulo~\ref{ch:testes};
-\item calibrar os servos e identificar a dinâmica do conjunto servo--plataforma;
-\item desenvolver a aplicação do telemóvel;
-\item afinar os controladores e comparar o \gls{pid} com e sem compensação antecipativa;
-\item avaliar a utilidade de uma segunda \gls{imu} na base e de algoritmos de fusão mais completos;
-\item rever estas conclusões à luz dos resultados experimentais.
+\item medir a corrente dos servos e cronometrar o regresso ao nível após a perda de ligação;
+\item acrescentar uma bateria interna, com circuito de proteção e carregamento integrado, para tornar a plataforma autónoma (RNF7);
+\item substituir a placa de ligações por uma placa de circuito impresso, com o \acrshort{led}, o relé e os conectores, reduzindo os fios soltos dentro da caixa;
+\item acrescentar um \textit{watchdog} e a medição da tensão de alimentação, e calibrar o acelerómetro nos três eixos com um inclinómetro de referência;
+\item identificar a dinâmica do conjunto servo--plataforma e comparar o \gls{pid} com outras abordagens, como o \gls{lqr};
+\item implementar um modo de equilíbrio da bola no tabuleiro, com uma câmara ou um painel resistivo para medir a sua posição;
+\item proteger as zonas de rotação acessíveis e acrescentar um fusível na entrada, caso a plataforma venha a ser usada como brinquedo.
 \end{itemize}
-
-\acompletar{rever as conclusões quando houver resultados}

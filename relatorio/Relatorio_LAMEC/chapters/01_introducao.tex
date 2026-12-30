@@ -1,6 +1,8 @@
 \chapter{Introdução}
 \label{ch:introducao}
 
+Este capítulo enquadra o problema, define os objetivos do trabalho e os requisitos que o sistema tem de cumprir, e apresenta a estrutura do documento.
+
 \section{Contextualização}
 A estabilização de plataformas é um problema clássico de controlo, presente em aplicações tão diferentes como câmaras de vídeo, antenas, sistemas de observação montados em veículos ou plataformas de trabalho que precisam de se manter niveladas em terreno irregular. Em todos estes casos pretende-se manter uma superfície numa orientação desejada, apesar dos movimentos da base onde está apoiada.
 
@@ -16,7 +18,7 @@ Este problema decompõe-se em quatro subproblemas: estimar a atitude da platafor
 \section{Objetivos}
 O objetivo geral do trabalho é projetar, construir e avaliar experimentalmente uma plataforma estabilizada de dois eixos, comandada a partir de um telemóvel e capaz de compensar perturbações da base.
 
-Os objetivos específicos são os seguintes, podendo ser ajustados ao longo do projeto:
+Os objetivos específicos são os seguintes:
 \begin{enumerate}[label=OE\arabic*.]
 \item Estudar as soluções existentes e as tecnologias disponíveis.
 \item Definir a arquitetura de hardware e de software do sistema e os respetivos módulos.
@@ -35,7 +37,7 @@ Os requisitos foram identificados a partir dos objetivos e do estudo do estado d
 \item \textbf{Prior.:} prioridade do requisito, E (essencial) se o sistema não cumpre o seu objetivo sem ele, ou D (desejável) se melhora o sistema mas pode ficar para uma fase posterior;
 \item \textbf{Verificação:} forma de confirmar que o requisito é cumprido. Pode ser um grupo de testes do capítulo~\ref{ch:testes} (por exemplo, T-IMU são os testes do sensor inercial e T-COM os testes da comunicação), uma inspeção, isto é, a confirmação direta no protótipo ou no projeto sem ser preciso fazer medições, ou a análise de outro capítulo.
 \end{itemize}
-Os valores numéricos são metas iniciais e serão revistos após a caracterização do protótipo.
+Os valores numéricos foram definidos no início do projeto, antes da caracterização do protótipo; o seu cumprimento é avaliado no capítulo~\ref{ch:testes}.
 
 \subsection{Requisitos funcionais}
 \begin{table}[H]
@@ -46,13 +48,13 @@ Os valores numéricos são metas iniciais e serão revistos após a caracteriza�
 ID & Descrição & Prior. & Verificação\\\midrule
 RF1 & Medir a inclinação da plataforma em \textit{roll} e \textit{pitch} & E & T-IMU, T-FUS\\
 RF2 & Receber do telemóvel, sem fios, a inclinação pretendida & E & T-COM\\
-RF3 & Acompanhar a inclinação do telemóvel, dentro da gama de movimento da plataforma & E & T-CTL, T-INT\\
-RF4 & Manter a plataforma nivelada quando a base é inclinada & E & T-CTL, T-INT\\
-RF5 & Permitir escolher o modo de funcionamento e alternar entre modos sem saltos bruscos & E & T-INT\\
+RF3 & Acompanhar a inclinação do telemóvel, dentro da gama de movimento da plataforma & E & T-CTL\\
+RF4 & Manter a plataforma nivelada quando a base é inclinada & E & T-CTL\\
+RF5 & Permitir escolher o modo de funcionamento e alternar entre modos sem saltos bruscos & E & T-CTL\\
 RF6 & Calibrar a \gls{imu} e a posição neutra dos servos no arranque ou a pedido & E & T-IMU, T-SRV\\
 RF7 & Passar a um estado seguro se a comunicação falhar durante o seguimento do telemóvel & E & T-COM, T-SEG\\
-RF8 & Dispor de um interruptor de corte que retire a alimentação aos servos & D & T-SEG\\
-RF9 & Indicar o estado do sistema através de \gls{led} & D & T-INT\\
+RF8 & Cortar a alimentação dos servos em caso de falha ou a pedido & D & T-SEG\\
+RF9 & Indicar o estado do sistema através de \gls{led} & D & T-CTL\\
 RF10 & Registar referências, ângulos e comandos para análise dos ensaios & D & T-CTL\\
 \bottomrule
 \end{tabularx}
@@ -71,10 +73,10 @@ RNF2 & Erro em regime permanente inferior a \SI{2}{\degree} com a base parada & 
 RNF3 & Atualização da estimativa de atitude a pelo menos \SI{100}{\hertz} & E & T-FUS\\
 RNF4 & Receção de referências do telemóvel a pelo menos \SI{15}{\hertz} & E & T-COM\\
 RNF5 & Deteção de perda de comunicação em menos de \SI{1.5}{\second} & E & T-COM\\
-RNF6 & Controlo executado localmente no microcontrolador (NUCLEO-F767ZI) & E & Inspeção\\
+RNF6 & Controlo executado localmente no microcontrolador (NUCLEO-F767ZI) & E & Inspeção, T-CTL\\
 RNF7 & Alimentação por bateria, com autonomia mínima de \SI{30}{\minute} & D & T-ALIM\\
 RNF8 & Compatibilidade com telemóveis Android e, se possível, iOS & E & T-COM\\
-RNF9 & Estrutura mecânica produzida por impressão 3D & E & Inspeção\\
+RNF9 & Estrutura mecânica produzida por impressão 3D & E & Inspeção, T-SRV\\
 RNF10 & Ausência de pontos de entalamento acessíveis com a plataforma em movimento normal & E & T-SEG\\
 RNF11 & Tensão de alimentação inferior a \SI{24}{\volt}, como exigido para brinquedos elétricos & E & Inspeção\\
 \bottomrule
@@ -83,4 +85,4 @@ RNF11 & Tensão de alimentação inferior a \SI{24}{\volt}, como exigido para br
 \end{table}
 
 \section{Estrutura do documento}
-Para além desta introdução, o documento está organizado em seis capítulos. No capítulo~\ref{ch:estado-arte} apresenta-se o estado da arte, incluindo soluções comerciais e académicas, as tecnologias disponíveis e o paralelismo com o controlo de drones. O capítulo~\ref{ch:arquitetura} descreve o projeto e a arquitetura de hardware e de software, incluindo a estrutura mecânica, o esquema elétrico e os módulos do sistema. No capítulo~\ref{ch:testes} definem-se os procedimentos e vetores de teste de cada módulo. O capítulo~\ref{ch:custos} contém a lista de componentes e a análise de custos e o capítulo~\ref{ch:seguranca} a análise de segurança, considerando o equipamento como um brinquedo. Por fim, o capítulo~\ref{ch:conclusao} apresenta as conclusões e o trabalho futuro.
+Para além desta introdução, o documento está organizado em mais sete capítulos. No capítulo~\ref{ch:estado-arte} apresenta-se o estado da arte, incluindo soluções comerciais e académicas, as tecnologias disponíveis e o paralelismo com o controlo de drones. O capítulo~\ref{ch:arquitetura} descreve o projeto e a arquitetura de hardware e de software, incluindo a estrutura mecânica, o esquema elétrico e os módulos do sistema. O capítulo~\ref{ch:implementacao} apresenta o protótipo final, as alterações feitas durante a implementação e as dificuldades encontradas. No capítulo~\ref{ch:testes} apresentam-se os ensaios de cada módulo, os resultados obtidos e a verificação dos requisitos. O capítulo~\ref{ch:custos} contém a lista de componentes e a análise de custos e o capítulo~\ref{ch:seguranca} a análise de segurança, considerando o equipamento como um brinquedo. Por fim, o capítulo~\ref{ch:conclusao} apresenta as conclusões e o trabalho futuro.

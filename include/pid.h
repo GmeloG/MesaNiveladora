@@ -11,6 +11,7 @@ struct PID {
   float kp = 1.0f, ki = 0.0f, kd = 0.05f;
   float outMin = -45.0f, outMax = 45.0f;   // graus de servo
   float iTerm = 0.0f;
+  float iMax  = 15.0f;                     // limite do integral [graus] (evita saltos)
   float p = 0, d = 0;                      // últimas parcelas (telemetria)
 
   void reset() { iTerm = 0.0f; }
@@ -25,7 +26,7 @@ struct PID {
 
     bool satHigh = out > outMax && err > 0;
     bool satLow  = out < outMin && err < 0;
-    if (!satHigh && !satLow) iTerm = constrain(iNew, outMin, outMax);
+    if (!satHigh && !satLow) iTerm = constrain(iNew, -iMax, iMax);
 
     out = p + iTerm + d;
     return constrain(out, outMin, outMax);

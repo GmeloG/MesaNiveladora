@@ -1,0 +1,76 @@
+\chapter{Implementação e Protótipo Final}
+\label{ch:implementacao}
+
+Este capítulo apresenta o protótipo construído, as alterações feitas em relação ao projeto inicial e as principais dificuldades encontradas durante a implementação.
+
+\section{Protótipo final}
+As figuras~\ref{fig:foto-final} e~\ref{fig:foto-eletronica} mostram o protótipo montado. As peças foram impressas em PLA preto e montadas sem alterações ao modelo do capítulo~\ref{ch:arquitetura}. O servo de \textit{roll} está fixo à torre da tampa e o de \textit{pitch} ao quadro; nos lados opostos, os eixos rodam em parafusos com porca e anilha. O tabuleiro, com a marcação do centro, está aparafusado à plataforma. As ranhuras laterais da caixa ventilam a eletrónica e os cabos dos servos entram na caixa pelos furos da tampa.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figuras/foto_final_servo.jpg}
+\caption{Lado dos servos}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figuras/foto_final_pivo.jpg}
+\caption{Lado dos pivôs}
+\end{subfigure}
+\caption{Protótipo final montado.}
+\label{fig:foto-final}
+\end{figure}
+
+Dentro da caixa ficam a NUCLEO-F767ZI, o módulo Bluetooth, o relé dos servos e uma placa de ligações (\textit{breadboard}) com o \acrshort{led} RGB, as resistências e o condensador dos servos. A placa de ligações permitiu alterar o circuito durante os ensaios sem soldar; numa versão seguinte seria substituída por uma placa de circuito impresso.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figuras/foto_eletronica.jpg}
+\caption{Interior da caixa: NUCLEO-F767ZI, módulo Bluetooth (à esquerda), relé KY-019 (à direita) e placa de ligações com o \acrshort{led} RGB.}
+\label{fig:foto-eletronica}
+\end{figure}
+
+\section{Alterações em relação ao projeto}
+Durante a implementação foram feitas várias alterações ao projeto inicial, já refletidas no capítulo~\ref{ch:arquitetura}. A tabela~\ref{tab:melhorias} resume-as.
+
+\begin{table}[H]
+\centering\small
+\caption{Alterações feitas durante a implementação.}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.2cm}Y}
+\toprule
+Área & Projeto inicial & Versão final e motivo\\\midrule
+Alimentação & Bateria LiPo 2S, \acrshort{ubec} de \SI{6}{\volt} e regulador de \SI{5}{\volt} & Fonte externa de \SI{5}{\volt} com interruptor geral: mais simples, sem carregamento nem riscos da LiPo e sem limite de tempo nos ensaios\\
+Corte dos servos & Interruptor de dois polos & Relé KY-019 comandado pelo microcontrolador: corta os servos no arranque, em caso de falha e a pedido\\
+Sinalização & Dois \acrshort{led} (verde e vermelho) & \acrshort{led} RGB com oito estados, incluindo \enquote{à espera do telemóvel}, seguimento, manual e calibração\\
+Configuração & Valores fixos no código & Zero, \textit{trim}, ganhos, sentidos dos eixos e modo de arranque gravados na \textit{flash}\\
+Controlo & \acrshort{pid} por eixo & \acrshort{pid} com zona morta, \textit{feedforward} da referência, suavização da referência e limite de velocidade dos servos\\
+Gama de movimento & $\pm\SI{20}{\degree}$ & Referências até $\pm\SI{45}{\degree}$, com corte de segurança a \SI{55}{\degree}\\
+Interface & Uma página & Página principal simples e página de diagnóstico para afinação\\
+Barramento \acrshort{i2c} & \SI{400}{\kilo\hertz} & \SI{100}{\kilo\hertz}, mais tolerante aos fios compridos até à plataforma\\
+Acelerómetro & Valores da folha de características & Correção dos ganhos dos eixos $x$ e $z$ e verificação de plausibilidade, depois dos ensaios FUS-01 e SEG-04\\
+\bottomrule
+\end{tabularx}
+\label{tab:melhorias}
+\end{table}
+
+A alteração com mais impacto foi a da alimentação. A fonte externa retira autonomia ao sistema, mas tornou o protótipo mais simples, mais barato e mais seguro, e uma plataforma de ensaio em cima de uma mesa não precisa de funcionar sem fios. A bateria fica como melhoria futura. O relé compensa a perda do interruptor de corte dos servos e acrescenta uma função que o interruptor não tinha: os servos só recebem energia depois de o sinal \acrshort{pwm} estar estável.
+
+A gravação da configuração na \textit{flash} também se revelou importante na prática. Sem ela, era preciso repetir a afinação dos sentidos, do zero e do \textit{trim} sempre que a placa era ligada.
+
+\section{Dificuldades encontradas}
+As três dificuldades seguintes foram as que mais tempo exigiram durante a implementação e explicam várias das alterações da tabela~\ref{tab:melhorias}.
+
+\subsection{Bluetooth no iPhone}
+A ideia inicial era comandar a plataforma a partir de uma página web, para não ter de desenvolver uma aplicação nativa. No Android isso funciona no Chrome, mas o Safari do iPhone não suporta Web Bluetooth. A solução foi abrir a página na Bluefy, um navegador para iOS que implementa essa interface \cite{bluefy}. Isto obrigou a publicar a página por HTTPS, a indicar o identificador completo do serviço \texttt{FFE0} do módulo (o iOS não aceitava a forma abreviada) e a pedir explicitamente autorização para ler os sensores de orientação, que no iOS só é dada depois de um toque do utilizador. Por isso a página tem botões separados para ligar o Bluetooth, procurar o serviço \texttt{FFE0} e ativar os sensores.
+
+\subsection{Sentido dos eixos e posição de nível}
+Com o sensor, os dois servos e o telemóvel, há várias convenções de sinal que têm de coincidir: os eixos do GY-85 dependem de como o módulo é montado na plataforma, os servos rodam em sentidos opostos conforme o lado em que estão fixos e os eixos do telemóvel dependem da forma como é segurado. Nos primeiros ensaios, um eixo corrigia no sentido errado e a plataforma afastava-se do nível em vez de o corrigir. Foram por isso acrescentados comandos para virar o sensor, inverter o sinal do giroscópio, inverter o sentido de cada servo e, na página, inverter ou trocar os eixos do telemóvel. O sentido do eixo de \textit{pitch} ficou invertido no código, depois de validado em ensaio.
+
+A posição de nível também não coincidia exatamente com o centro dos servos, por causa das folgas de montagem dos discos. Foram acrescentados o comando de zero, que define a posição atual da plataforma como nível, e a aprendizagem automática do \textit{trim}. Como estes valores tinham de ser repetidos a cada arranque, passaram a ser gravados na \textit{flash}.
+
+\subsection{Alimentação dos servos}
+Ao ligar o sistema, os servos MG996R recebiam energia antes de o microcontrolador gerar o sinal \acrshort{pwm} e davam um salto até uma posição qualquer, o que é perigoso com a mão perto da plataforma. Além disso, os picos de corrente dos dois servos a moverem-se em simultâneo podem fazer descer a tensão comum à eletrónica. A solução foi colocar o relé na alimentação dos servos, fechando-o apenas depois de o \acrshort{pwm} estar na posição de repouso, juntar um condensador de \SI{1000}{\micro\farad} junto aos servos, usar uma fonte de pelo menos \SI{3}{\ampere} e limitar a velocidade dos servos em software, o que reduz também os picos de corrente.
+
+\section{Síntese}
+O protótipo foi construído com a mecânica projetada, sem alterações ao modelo, e com uma eletrónica mais simples do que a prevista: fonte externa em vez de bateria e relé em vez de interruptor de corte. As dificuldades encontradas, no Bluetooth do iPhone, na coerência dos sentidos dos eixos e na alimentação dos servos, foram resolvidas e deram origem a funções que ficaram no sistema final, como a gravação da configuração na \textit{flash} e o arranque com os servos sem alimentação. O capítulo seguinte avalia este protótipo face aos requisitos.

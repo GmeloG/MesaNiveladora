@@ -1,194 +1,118 @@
-\chapter{Procedimentos e Vetores de Teste}
+\chapter{Testes e Resultados}
 \label{ch:testes}
 
-Cada módulo é testado isoladamente antes da integração, seguindo a organização do capítulo~\ref{ch:arquitetura}. Para cada módulo define-se o objetivo, o procedimento e um conjunto de vetores de teste, ou seja, entradas concretas com o resultado esperado e o critério de aceitação. Os identificadores dos testes ligam-se aos requisitos das tabelas~\ref{tab:rf} e~\ref{tab:rnf}. As tolerâncias são valores iniciais e podem ser ajustadas depois dos primeiros ensaios.
+Este capítulo apresenta os ensaios feitos ao protótipo final, descrito nos capítulos~\ref{ch:arquitetura} e~\ref{ch:implementacao}, e o estado de cada requisito do capítulo~\ref{ch:introducao}. Cada ensaio tem um identificador, o requisito que verifica, o procedimento e a entrada usada, um critério de aceitação numérico e o resultado obtido. Os ensaios estão agrupados por módulo, com os mesmos identificadores de grupo usados na tabela de requisitos (T-IMU, T-FUS, T-SRV, T-COM, T-CTL, T-ALIM e T-SEG), e incluem os modos de falha definidos na máquina de estados.
 
-\section{Metodologia e equipamento}
-Os testes usam o seguinte equipamento: um inclinómetro digital (ou um telemóvel com aplicação de nível, previamente comparado com uma superfície de referência) para medir a inclinação real; uma superfície inclinável com ângulos fixos de referência; um multímetro; um osciloscópio ou analisador lógico para os sinais \gls{pwm}, \gls{i2c} e \gls{uart}; e um PC que recebe os dados de registo pela porta série do ST-LINK.
+\section{Metodologia}
+Os ensaios foram feitos com o protótipo final, alimentado pela fonte de \SI{5}{\volt}, e com um iPhone a usar a página de comando na Bluefy. As medidas da plataforma foram lidas na telemetria enviada pelo microcontrolador a \SI{10}{\hertz} (comando \texttt{s}) e na página de diagnóstico. Como referência angular independente da \acrshort{imu} da plataforma usou-se o nível de um telemóvel pousado sobre o tabuleiro. Não foi usado osciloscópio, pelo que os tempos de resposta não foram medidos com precisão.
 
-Cada ensaio de medida é repetido pelo menos cinco vezes e são registados a média e o desvio-padrão. Os dados de registo são guardados em ficheiros CSV, para que os gráficos e as métricas possam ser recalculados.
+Nas tabelas, \enquote{Aprovado} indica que o critério foi verificado, \enquote{Por projeto} que o comportamento é garantido pelo código mas não foi medido, e \enquote{Não executado} que o ensaio não foi feito, com o motivo indicado.
 
-\section{Sensor inercial (T-IMU)}
-\textbf{Objetivo:} verificar a comunicação com os três sensores do GY-85, a escala das medidas e o ruído em repouso (RF1, RF6).
-
-\textbf{Procedimento:} fazer um varrimento do barramento \gls{i2c} e ler os registos de identificação de cada sensor. Com o módulo fixo numa superfície plana, registar 10~s de dados a \SI{200}{\hertz}. Repetir com o sensor orientado segundo cada um dos seis sentidos dos eixos, para verificar que o acelerómetro mede $\pm1\,g$ no eixo vertical.
+\section{Ensaios e resultados}
+As tabelas~\ref{tab:t-imu}, \ref{tab:t-ctl} e~\ref{tab:t-seg} apresentam os ensaios do sensor e dos servos, da comunicação e do controlo, e da alimentação e dos modos de falha, respetivamente. Três ensaios, FUS-01, CTL-05 e SEG-04, falharam na primeira execução; o firmware ou a configuração foram corrigidos e os ensaios repetidos, e as tabelas indicam o resultado antes e depois da correção.
 
 \begin{table}[H]
 \centering\small
-\caption{Vetores de teste do sensor inercial.}
-\begin{tabularx}{\textwidth}{p{1.6cm}YYY}
+\caption{Ensaios do sensor, da fusão e dos servos.}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.45cm}p{1.1cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{2.6cm}Y}
 \toprule
-ID & Entrada & Resultado esperado & Critério de aceitação\\\midrule
-IMU-01 & Varrimento do barramento \acrshort{i2c} & Respostas em 0x53, 0x68 (ou 0x69) e 0x1E & Três dispositivos encontrados; endereços registados\\
-IMU-02 & Leitura do registo DEVID do ADXL345 & 0xE5 & Valor igual\\
-IMU-03 & Leitura do registo WHO\_AM\_I do ITG-3205 & Igual ao endereço do giroscópio & Valor igual\\
-IMU-04 & Leitura dos registos de identificação do HMC5883L & \texttt{H}, \texttt{4}, \texttt{3} & Valores iguais (caso contrário, verificar se é QMC5883L)\\
-IMU-05 & Sensor horizontal, eixo $z$ para cima & $a_z = +1\,g$; $a_x$, $a_y \approx 0$ & $|a_z - 1| < 0{,}05\,g$\\
-IMU-06 & Sensor virado, eixo $z$ para baixo & $a_z = -1\,g$ & $|a_z + 1| < 0{,}05\,g$\\
-IMU-07 & Eixos $x$ e $y$ na vertical (4 posições) & $\pm1\,g$ no eixo vertical & Erro $< 0{,}05\,g$\\
-IMU-08 & Sensor parado durante 10~s & $\omega \approx 0$ & Desvio médio registado; desvio-padrão $< \SI{0.5}{\degree\per\second}$\\
-IMU-09 & Desligar o fio SDA com o sistema a correr & Erro de comunicação detetado & Transição para o estado de falha\\
+ID & Req. & Procedimento e entrada & Critério & Resultado\\\midrule
+IMU-01 & RF1 & Ler o registo de identificação do ADXL345 no arranque & Valor 0xE5 & Aprovado: 0xE5 em todos os arranques\\
+IMU-02 & RF6 & Calibrar o giroscópio parado (comando \texttt{c}, 1000 amostras) e ler a velocidade angular em repouso (comando \texttt{r}) & Residual $<\SI{0.5}{\degree\per\second}$ & Aprovado: desvios compensados de 2,72, 1,52 e \SI{-4.49}{\degree\per\second}; residual de 0,21, 0,09 e \SI{0.33}{\degree\per\second}\\
+FUS-01 & RF1 & Plataforma a \SI{0}{\degree} e a \SI{20}{\degree} em cada eixo; comparar a estimativa com o nível do telemóvel pousado no tabuleiro & Diferença $<\SI{1}{\degree}$ & Antes: \SI{0.4}{\degree} a \SI{0}{\degree}, mas 2,8 (\textit{roll}) e \SI{3.7}{\degree} (\textit{pitch}) a \SI{20}{\degree}. Depois da correção: 0,4 e \SI{0.2}{\degree}. Aprovado\\
+FUS-02 & RNF3 & Frequência do ciclo (comando \texttt{?}) & $\geq\SI{100}{\hertz}$ & Aprovado: \SI{176}{\hertz} de média num intervalo que incluiu a calibração; 3 atrasos\\
+SRV-01 & RNF1 & Referências de $\pm\SI{45}{\degree}$ em cada eixo, no modo de nivelamento & $\geq\pm\SI{20}{\degree}$, sem colisões & Aprovado: $\pm\SI{45}{\degree}$ nos dois eixos, sem colisões\\
+SRV-02 & RF6 & Referência acima do limite (por exemplo, \SI{60}{\degree}) & Saturada a \SI{45}{\degree} & Aprovado: a plataforma não passou de \SI{45}{\degree}\\
 \bottomrule
 \end{tabularx}
 \label{tab:t-imu}
 \end{table}
 
-\section{Fusão sensorial (T-FUS)}
-\textbf{Objetivo:} verificar a exatidão da estimativa de atitude em repouso e em movimento, a deriva e a frequência de atualização (RF1, RNF3).
-
-\textbf{Procedimento:} colocar a \gls{imu} sobre a superfície inclinável, nos ângulos de referência, e comparar a estimativa com o inclinómetro. Para o ensaio dinâmico, rodar à mão entre dois ângulos e verificar que a estimativa acompanha o movimento sem atraso visível e volta ao valor certo quando para. Medir com o osciloscópio, através de um pino comutado em cada ciclo, o período e o tempo de cálculo.
-
 \begin{table}[H]
 \centering\small
-\caption{Vetores de teste da fusão sensorial.}
-\begin{tabularx}{\textwidth}{p{1.6cm}YYY}
+\caption{Ensaios da comunicação e do controlo.}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.45cm}p{1.1cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{2.6cm}Y}
 \toprule
-ID & Entrada & Resultado esperado & Critério de aceitação\\\midrule
-FUS-01 & Inclinação de \SI{0}{\degree} em ambos os eixos & $\phi = \theta = \SI{0}{\degree}$ & Erro $< \SI{0.5}{\degree}$\\
-FUS-02 & \textit{Roll} de $\pm\SI{10}{\degree}$, $\pm\SI{20}{\degree}$ e $\pm\SI{30}{\degree}$ & Igual à referência & Erro $< \SI{1}{\degree}$\\
-FUS-03 & \textit{Pitch} de $\pm\SI{10}{\degree}$, $\pm\SI{20}{\degree}$ e $\pm\SI{30}{\degree}$ & Igual à referência & Erro $< \SI{1}{\degree}$\\
-FUS-04 & Sensor parado durante 10~min & Ângulo constante & Deriva $< \SI{1}{\degree}$\\
-FUS-05 & Rotação de \SI{0}{\degree} a \SI{20}{\degree} em cerca de 1~s & Estimativa acompanha e estabiliza & Erro final $< \SI{1}{\degree}$ em menos de 1~s\\
-FUS-06 & Servos a funcionar com a plataforma travada & Ângulo constante & Oscilação $< \SI{0.5}{\degree}$ (efeito da vibração)\\
-FUS-07 & Medição do ciclo com o osciloscópio & Período de \SI{5}{\milli\second} & Frequência $\geq \SI{100}{\hertz}$; tempo de cálculo $< \SI{1}{\milli\second}$\\
-\bottomrule
-\end{tabularx}
-\label{tab:t-fus}
-\end{table}
-
-\section{Servomotores (T-SRV)}
-\textbf{Objetivo:} verificar o sinal \gls{pwm}, calibrar a relação entre largura de impulso e inclinação da plataforma e medir a gama de movimento (RF6, RNF1).
-
-\textbf{Procedimento:} primeiro, sem servos ligados, medir com o osciloscópio a frequência e a largura dos impulsos. Depois, com a plataforma montada, aplicar larguras de impulso crescentes a um eixo de cada vez e medir a inclinação com o inclinómetro. Os pares (largura, ângulo) dão $t_0$ e $k$ por regressão linear e mostram onde estão os limites mecânicos.
-
-\begin{table}[H]
-\centering\small
-\caption{Vetores de teste dos servomotores.}
-\begin{tabularx}{\textwidth}{p{1.6cm}YYY}
-\toprule
-ID & Entrada & Resultado esperado & Critério de aceitação\\\midrule
-SRV-01 & Comando de \SI{1500}{\micro\second} (osciloscópio) & Impulso de \SI{1500}{\micro\second} a \SI{50}{\hertz} & Erro $< \SI{5}{\micro\second}$; período \SI{20}{\milli\second}\\
-SRV-02 & Comandos de 1000, 1250, 1500, 1750 e \SI{2000}{\micro\second} & Larguras iguais às pedidas & Erro $< \SI{5}{\micro\second}$\\
-SRV-03 & Varrimento em passos de \SI{25}{\micro\second} num eixo & Relação linear largura--ângulo & Coeficiente de determinação $R^2 > 0{,}98$ na gama útil\\
-SRV-04 & Comando de $\pm\SI{20}{\degree}$ após calibração & Plataforma a $\pm\SI{20}{\degree}$ & Erro $< \SI{2}{\degree}$, sem tocar nos batentes\\
-SRV-05 & Comando acima do limite ($\pm\SI{40}{\degree}$) & Comando saturado no limite & Largura de impulso nunca sai da janela calibrada\\
-SRV-06 & Comando num eixo, outro fixo & Outro eixo não se move & Acoplamento $< 10\,\%$ do ângulo pedido\\
-SRV-07 & Aproximar a \SI{+10}{\degree} vindo de cima e de baixo & Mesmo ângulo final & Diferença (folga) registada\\
-\bottomrule
-\end{tabularx}
-\label{tab:t-srv}
-\end{table}
-
-\section{Comunicação (T-COM)}
-\textbf{Objetivo:} verificar a receção e validação das mensagens, a frequência de receção e a deteção de perda de ligação (RF2, RF7, RNF4, RNF5, RNF8).
-
-\textbf{Procedimento:} com o campo de comandos da página, enviar mensagens escritas à mão e verificar a resposta no registo. Depois, com o modo de seguimento ativo, enviar referências continuamente e medir no registo o intervalo entre mensagens válidas. Para a perda de ligação, desligar o Bluetooth do telemóvel ou afastá-lo até perder o sinal e medir o tempo até a plataforma voltar à horizontal.
-
-\begin{table}[H]
-\centering\small
-\caption{Vetores de teste da comunicação.}
-\begin{tabularx}{\textwidth}{p{1.6cm}YYY}
-\toprule
-ID & Entrada & Resultado esperado & Critério de aceitação\\\midrule
-COM-01 & \texttt{f -12.5 4.3} em modo de seguimento & Referência aceite: $-12{,}5$ e $4{,}3$ & Plataforma segue os valores (telemetria)\\
-COM-02 & \texttt{f -12.5 4.3} noutro modo & Mensagem ignorada & Plataforma não se move\\
-COM-03 & \texttt{f -80 0} (fora de gama) & Referência saturada a $\pm\SI{20}{\degree}$ & Plataforma não ultrapassa o limite\\
-COM-04 & \texttt{f -12.5} ou \texttt{f a b} (campos errados) & Mensagem ignorada & Referência anterior mantida\\
-COM-05 & Mensagem sem fim de linha & Aceite ao fim de \SI{50}{\milli\second} & Mensagem seguinte é aceite\\
-COM-06 & \texttt{m 2}, \texttt{m 3}, \texttt{m 0} & Mudança de modo & Modo correto na telemetria\\
-COM-07 & Envio contínuo a partir da página durante 5~min & Mensagens recebidas & Frequência $\geq \SI{15}{\hertz}$; perdas $< 1\,\%$\\
-COM-08 & Corte da ligação em modo de seguimento & Plataforma volta à horizontal & Transição em menos de \SI{1.5}{\second}\\
-COM-09 & Ligação a partir de Android (Chrome) e de iOS (Bluefy) & Ligação estabelecida & Referências recebidas nos dois sistemas\\
-\bottomrule
-\end{tabularx}
-\label{tab:t-com}
-\end{table}
-
-\section{Controlo (T-CTL)}
-\textbf{Objetivo:} afinar os controladores e medir o desempenho em seguimento e em nivelamento (RF3, RF4, RNF2).
-
-\textbf{Procedimento:} aplicar degraus de referência a um eixo de cada vez e registar referência, ângulo medido e comando. Calcular o tempo de subida (10--90\,\%), a sobre-elevação, o tempo de estabelecimento (banda de 5\,\%) e o erro em regime permanente. Nos ensaios de nivelamento, inclinar a base sobre a superfície inclinável e medir o erro máximo e o tempo de recuperação. Repetir os mesmos ensaios para cada abordagem de controlo (\gls{pid} e \gls{pid} com \textit{feedforward}), com a mesma carga.
-
-\begin{table}[H]
-\centering\small
-\caption{Vetores de teste do controlo.}
-\begin{tabularx}{\textwidth}{p{1.6cm}YYY}
-\toprule
-ID & Entrada & Resultado esperado & Critério de aceitação\\\midrule
-CTL-01 & Referência \SI{0}{\degree}, base parada & Plataforma horizontal & Erro $< \SI{2}{\degree}$ (RNF2)\\
-CTL-02 & Degrau de \SI{0}{\degree} para \SI{10}{\degree} em \textit{roll} & Seguimento estável & Sobre-elevação $< 20\,\%$; estabelecimento $< \SI{1}{\second}$\\
-CTL-03 & Degrau de \SI{0}{\degree} para \SI{10}{\degree} em \textit{pitch} & Seguimento estável & Idem\\
-CTL-04 & Degrau de \SI{-15}{\degree} para \SI{15}{\degree} & Seguimento com saturação de velocidade & Sem oscilação mantida; sem \textit{windup}\\
-CTL-05 & Referência sinusoidal, \SI{10}{\degree}, \SI{0.5}{\hertz} & Seguimento da sinusoide & Erro de amplitude e atraso registados\\
-CTL-06 & Base inclinada \SI{10}{\degree} (degrau), referência \SI{0}{\degree} & Plataforma volta à horizontal & Erro final $< \SI{2}{\degree}$; recuperação $< \SI{1.5}{\second}$\\
-CTL-07 & Base inclinada lentamente até \SI{20}{\degree} & Plataforma mantém-se horizontal & Erro máximo registado; comparação entre abordagens\\
-CTL-08 & Carga adicional (telemóvel) sobre a plataforma & Comportamento estável & Mesmos critérios de CTL-02 e CTL-06\\
+ID & Req. & Procedimento e entrada & Critério & Resultado\\\midrule
+COM-01 & RF2, RNF8 & Ligar a partir de um iPhone, na Bluefy, e enviar referências no modo de seguimento & Ligação estabelecida e referências recebidas & Aprovado\\
+COM-02 & RNF8 & Repetir COM-01 com um telemóvel Android, no Chrome & Idem & Aprovado\\
+COM-03 & RNF4 & Envio contínuo em seguimento; contar as mensagens recebidas & $\geq\SI{15}{\hertz}$ & Por projeto: a página envia a cada \SI{66}{\milli\second}; não medido\\
+COM-04 & RF7, RNF5 & Telemóvel inclinado em seguimento; fechar a página & Plataforma regressa ao nível & Aprovado: regressou a \SI{0}{\degree}; tempo não cronometrado (\textit{timeout} de \SI{1}{\second})\\
+CTL-01 & RNF2 & Modo de nivelamento, base parada, telemetria durante \SI{10}{\second} & $|e|<\SI{2}{\degree}$ & Aprovado: $|e|\leq\SI{0.3}{\degree}$\\
+CTL-02 & RF3 & Modo de seguimento; telemóvel parado inclinado; comparar telemóvel e plataforma & $|e|<\SI{2}{\degree}$ & Aprovado: $|e|\leq\SI{0.4}{\degree}$\\
+CTL-03 & RF4 & Modo de nivelamento; inclinar a base calçando um lado da caixa & $|e|<\SI{2}{\degree}$ após estabilizar & Aprovado: $|e|\leq\SI{1}{\degree}$\\
+CTL-04 & RF5, RF9 & Sequência ligar, seguir, nivelar e parar & Cor do \acrshort{led} igual à da tabela~\ref{tab:leds} em cada estado & Aprovado: cores corretas em todos os estados\\
+CTL-05 & RF3 & Referência de \SI{20}{\degree} em \textit{pitch}, no modo de nivelamento & $|e|<\SI{1}{\degree}$ & Antes, com $k_{\text{ff}}=0$: \SI{18}{\degree} medidos. Depois, com $k_{\text{ff}}=1$: \SI{19.8}{\degree}. Aprovado\\
 \bottomrule
 \end{tabularx}
 \label{tab:t-ctl}
 \end{table}
 
-\section{Segurança (T-SEG)}
-\textbf{Objetivo:} verificar as funções de segurança definidas no capítulo~\ref{ch:seguranca} (RF7, RF8, RNF11).
-
 \begin{table}[H]
 \centering\small
-\caption{Vetores de teste de segurança.}
-\begin{tabularx}{\textwidth}{p{1.6cm}YYY}
+\caption{Ensaios da alimentação e dos modos de falha.}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.45cm}p{1.1cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{2.6cm}Y}
 \toprule
-ID & Entrada & Resultado esperado & Critério de aceitação\\\midrule
-SEG-01 & Ligar o sistema & Arranca desarmado, servos na posição neutra & Nenhum movimento antes de armar\\
-SEG-02 & Desligar o interruptor de corte com a plataforma em movimento & Servos sem alimentação; estado de falha & Corte imediato, verificado com multímetro\\
-SEG-03 & Voltar a ligar o interruptor de corte & Sistema mantém-se em falha & Só volta a funcionar após reinício\\
-SEG-04 & Bloquear o programa (ciclo infinito de teste) & \textit{Watchdog} reinicia o sistema & Reinício em menos de \SI{100}{\milli\second} e arranque desarmado\\
-SEG-05 & Tensão da bateria abaixo do limiar (fonte regulável) & Aviso e passagem ao modo seguro & Limiar detetado com erro $< \SI{0.1}{\volt}$\\
-SEG-06 & Inspeção da gama de movimento completa & Sem pontos de entalamento acessíveis & Afastamentos mínimos cumpridos\\
-SEG-07 & Mudança de modo durante o movimento & Transição suave & Sem saltos superiores a \SI{2}{\degree}\\
-SEG-08 & Tentar abrir a caixa sem ferramenta & Caixa não abre & Bateria e eletrónica inacessíveis sem chave de fendas\\
+ID & Req. & Procedimento e entrada & Critério & Resultado\\\midrule
+ALIM-01 & RNF11 & Medir a tensão de alimentação com o multímetro, com os dois eixos em movimento & $\leq\SI{24}{\volt}$; $\geq\SI{4.75}{\volt}$ & Aprovado: \SI{5}{\volt}\\
+ALIM-02 & -- & Funcionamento com os dois eixos em movimento durante todos os ensaios & Nenhum reinício da NUCLEO & Aprovado: nenhum reinício\\
+ALIM-03 & -- & Medir a corrente dos servos em movimento & $<\SI{3}{\ampere}$ (fonte) & Não executado: estimado entre 0,5 e \SI{1}{\ampere}\\
+SEG-01 & RF8 & Ligar o interruptor geral e observar os servos & Sem salto no arranque & Aprovado: os servos vão diretamente para a posição de repouso\\
+SEG-02 & RF8 & Enviar \texttt{pw 0} com a plataforma em movimento & Servos sem alimentação & Aprovado\\
+SEG-03 & -- & Em nivelamento, levar a plataforma acima de \SI{55}{\degree} & Relé aberto e \acrshort{led} vermelho a piscar & Não executável: a referência está limitada a $\pm\SI{45}{\degree}$\\
+SEG-04 & -- & Desligar o fio SDA da \acrshort{imu} com a plataforma a nivelar & Relé aberto, \acrshort{led} vermelho a piscar, servos soltos & Antes: falha não detetada (a plataforma foi para \SI{0}{\degree}). Depois da correção: relé aberto, \acrshort{led} vermelho e servos soltos. Aprovado\\
+SEG-05 & RNF10 & Inspeção da estrutura com a alimentação desligada & Sem zonas de entalamento acessíveis & Parcial: zonas de rotação acessíveis\\
 \bottomrule
 \end{tabularx}
 \label{tab:t-seg}
 \end{table}
 
-\section{Alimentação (T-ALIM)}
-\textbf{Objetivo:} verificar as tensões, os consumos e a autonomia (RNF7).
+\section{Discussão}
+\label{sec:discussao}
+Os ensaios confirmam as funções principais da plataforma. Com a base parada, a plataforma manteve-se nivelada com $|e|\leq\SI{0.3}{\degree}$ (CTL-01), valor que coincide com a zona morta do controlador: dentro dela o controlador não corrige, o que evita que os servos vibrem continuamente. Com a base inclinada, o erro ficou dentro de $\pm\SI{1}{\degree}$ (CTL-03), e no seguimento a plataforma acompanhou o telemóvel com $|e|\leq\SI{0.4}{\degree}$ (CTL-02). A gama de $\pm\SI{45}{\degree}$ (SRV-01) é o dobro da exigida pelo RNF1.
+
+Os ensaios revelaram três problemas, que foram corrigidos:
+\begin{itemize}
+\item \textbf{Erro de escala do acelerómetro (FUS-01).} A \SI{0}{\degree}, a estimativa coincidia com o nível do telemóvel, mas a \SI{20}{\degree} excedia-o em 2,8 e \SI{3.7}{\degree}. O ângulo dos servos coincidia com o do telemóvel, o que, no \textit{gimbal} em série, mostra que a plataforma estava de facto a cerca de \SI{17.5}{\degree} e que o erro estava no sensor. A leitura em bruto com a plataforma nivelada deu $a_z = \SI{0.859}{g}$: com o eixo $z$ a ler cerca de \SI{14}{\percent} a menos, $\operatorname{atan2}(a_y, a_z)$ dá \SI{20.2}{\degree} para \SI{17.5}{\degree} reais, o que explica o erro observado. Depois de corrigir os ganhos dos eixos $z$ e $x$ no \textit{driver}, a diferença desceu para 0,4 e \SI{0.2}{\degree}.
+\item \textbf{Erro em regime permanente nas inclinações grandes (CTL-05).} Com o \textit{feedforward} desligado, todo o comando vinha do \gls{pid}. Como o termo integral está limitado a \SI{15}{\degree}, o restante tinha de vir do termo proporcional, à custa de um erro de cerca de \SI{2}{\degree}. Com $k_{\text{ff}}=1$, o servo recebe logo o ângulo pedido e o erro desceu para \SI{0.2}{\degree}.
+\item \textbf{Falha da \acrshort{imu} não detetada (SEG-04).} Com o fio SDA desligado, o barramento \acrshort{i2c} não assinalava erro e o acelerómetro passava a ler cerca de \SI{0}{g}; o ângulo calculado ficava perto de zero e o controlo continuava. Acrescentou-se ao \textit{driver} uma verificação do módulo da aceleração, e a falha passou a ser detetada: o relé abre e o \acrshort{led} pisca a vermelho.
+\end{itemize}
+
+A alimentação mostrou-se adequada: a tensão manteve-se nos \SI{5}{\volt} com os dois eixos em movimento e a placa nunca reiniciou (ALIM-01 e ALIM-02), o que confirma o dimensionamento da secção~\ref{sec:esquema}. A perda de ligação levou a plataforma ao nível, como previsto (COM-04), mas o tempo não foi cronometrado; o valor de \SI{1}{\second} vem do \textit{timeout} do firmware. A página funcionou tanto no iPhone, na Bluefy, como num telemóvel Android (COM-01 e COM-02). Ficou por executar a medição da corrente dos servos (ALIM-03), e o corte acima de \SI{55}{\degree} (SEG-03) não pode ser provocado porque a referência está limitada a \SI{45}{\degree}.
+
+\section{Verificação dos requisitos}
+A tabela~\ref{tab:verificacao} resume o estado de cada requisito. \enquote{Por projeto} indica que o requisito é garantido pela forma como o sistema foi implementado, verificada no código, sem medição.
 
 \begin{table}[H]
 \centering\small
-\caption{Vetores de teste da alimentação.}
-\begin{tabularx}{\textwidth}{p{1.6cm}YYY}
+\caption{Estado de verificação dos requisitos.}
+\begin{tabularx}{\textwidth}{p{1.2cm}>{\raggedright\arraybackslash}p{2.6cm}Y}
 \toprule
-ID & Entrada & Resultado esperado & Critério de aceitação\\\midrule
-ALIM-01 & Medição das saídas dos reguladores em vazio e em carga & \SI{5}{\volt} e \SI{6}{\volt} & Desvio $< 5\,\%$\\
-ALIM-02 & Consumo em repouso (desarmado) & Corrente baixa & Valor registado\\
-ALIM-03 & Consumo em nivelamento contínuo & Corrente média & Valor registado; comparação com a tabela~\ref{tab:energia}\\
-ALIM-04 & Movimentos rápidos simultâneos nos dois eixos & Sem reinício do microcontrolador & Tensão de \SI{5}{\volt} nunca abaixo de \SI{4.75}{\volt}\\
-ALIM-05 & Funcionamento contínuo com bateria carregada & Autonomia & $\geq \SI{30}{\minute}$\\
+ID & Estado & Evidência\\\midrule
+RF1 & Cumprido & FUS-01: diferença de 0,4 e \SI{0.2}{\degree} face ao nível do telemóvel\\
+RF2 & Cumprido & COM-01 e COM-02: referências recebidas do iPhone e do Android\\
+RF3 & Cumprido & CTL-02 e CTL-05: $|e|\leq\SI{0.4}{\degree}$\\
+RF4 & Cumprido & CTL-03: $|e|\leq\SI{1}{\degree}$ com a base inclinada\\
+RF5 & Por projeto & Referência suavizada e reinício do controlador na mudança de modo\\
+RF6 & Cumprido & IMU-02; zero e \textit{trim} gravados na \textit{flash}\\
+RF7 & Cumprido & COM-04: regresso ao nível com perda de ligação\\
+RF8 & Cumprido & SEG-02 e SEG-04: corte pelo relé\\
+RF9 & Cumprido & CTL-04: cor do \acrshort{led} correta em todos os estados\\
+RF10 & Cumprido & Telemetria a \SI{10}{\hertz}, usada em todos os ensaios\\
+RNF1 & Cumprido & SRV-01: $\pm\SI{45}{\degree}$ nos dois eixos\\
+RNF2 & Cumprido & CTL-01: $|e|\leq\SI{0.3}{\degree}$\\
+RNF3 & Cumprido & FUS-02: $\geq\SI{176}{\hertz}$\\
+RNF4 & Por projeto & COM-03: envio a cerca de \SI{15}{\hertz}; não medido no microcontrolador\\
+RNF5 & Por projeto & \textit{Timeout} de \SI{1}{\second}; regresso observado mas não cronometrado\\
+RNF6 & Cumprido & Controlo na NUCLEO, sem depender do telemóvel nem do PC\\
+RNF7 & Não cumprido & Alimentação por fonte externa, por opção; bateria como trabalho futuro\\
+RNF8 & Cumprido & COM-01 e COM-02: iOS e Android\\
+RNF9 & Cumprido & Estrutura impressa em 3D\\
+RNF10 & Parcial & SEG-05: zonas de rotação acessíveis (capítulo~\ref{ch:seguranca})\\
+RNF11 & Cumprido & ALIM-01: \SI{5}{\volt}\\
 \bottomrule
 \end{tabularx}
-\label{tab:t-alim}
+\label{tab:verificacao}
 \end{table}
 
-\section{Integração (T-INT)}
-Depois de aprovados os testes de cada módulo, o sistema completo é testado em cenários de utilização: ligar, calibrar, armar, seguir o telemóvel, mudar para nivelamento, inclinar a base, perder a ligação e desarmar. Verifica-se, em cada passo, o estado indicado pelos \gls{led} e pela telemetria (RF3, RF4, RF5, RF9).
-
-\begin{table}[H]
-\centering\small
-\caption{Matriz de rastreabilidade entre requisitos e testes.}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.2cm}Y}
-\toprule
-Teste & Requisitos verificados\\\midrule
-T-IMU & RF1, RF6\\
-T-FUS & RF1, RNF3\\
-T-SRV & RF6, RNF1\\
-T-COM & RF2, RF7, RNF4, RNF5, RNF8\\
-T-CTL & RF3, RF4, RF10, RNF2\\
-T-SEG & RF7, RF8, RNF11\\
-T-ALIM & RNF7\\
-T-INT & RF3, RF4, RF5, RF9\\
-\bottomrule
-\end{tabularx}
-\label{tab:rastreabilidade}
-\end{table}
-
-\acompletar{resultados dos testes, com os valores medidos e a indicação de aprovado ou reprovado}
+Dos 21 requisitos, 16 foram cumpridos e verificados em ensaio, 3 são garantidos por projeto, 1 foi cumprido em parte e 1, a alimentação por bateria, não foi cumprido por opção. Os requisitos essenciais foram todos verificados em ensaio ou por projeto, com uma exceção cumprida apenas em parte: a proteção das zonas de rotação (RNF10).

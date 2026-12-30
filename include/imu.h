@@ -59,6 +59,13 @@ public:
   static constexpr uint8_t GYRO_ADDR = 0x68;   // ITG-3205 (AD0 a GND)
   static constexpr float   ACC_LSB   = 256.0f; // FULL_RES: 3,9 mg/LSB
   static constexpr float   GYRO_LSB  = 14.375f;// LSB por grau/s
+  // Correção do ganho do eixo Z do ADXL345, medida com a plataforma nivelada
+  // (az lido = 0,859 g em vez de 1 g). Sem ela, o atan2 sobrestimava a
+  // inclinação cerca de 15 % (20 graus medidos para 17,5 graus reais).
+  static constexpr float   ACC_Z_GAIN = 1.0f / 0.859f;
+  // Ganho do eixo X, medido com a plataforma a 16,6 graus em pitch
+  // (ax lido = 0,301 g em vez de sin(16,6) = 0,286 g).
+  static constexpr float   ACC_X_GAIN = 1.0f / 1.054f;
 
   // Sinais dos eixos do giroscópio em relação ao acelerómetro.
   // Se ao rodar a placa o ângulo filtrado "fugir" do ângulo do
@@ -98,9 +105,16 @@ public:
     if (!imu_i2c::readN(ACC_ADDR, 0x32, a, 6)) return false;    // little-endian
     if (!imu_i2c::readN(GYRO_ADDR, 0x1D, g, 6)) return false;   // big-endian
 
-    ax = (int16_t)(a[1] << 8 | a[0]) / ACC_LSB;
+    ax = (int16_t)(a[1] << 8 | a[0]) / ACC_LSB * ACC_X_GAIN;
     ay = (int16_t)(a[3] << 8 | a[2]) / ACC_LSB;
-    az = (int16_t)(a[5] << 8 | a[4]) / ACC_LSB;
+    az = (int16_t)(a[5] << 8 | a[4]) / ACC_LSB * ACC_Z_GAIN;
+
+    // Verificação de plausibilidade: com o fio SDA desligado o barramento
+    // pode devolver bytes todos a 0xFF ou a 0x00 sem dar erro de I2C, e o
+    // ângulo calculado ficava perto de zero sem a falha ser detetada.
+    // Em repouso ou em movimento lento, |a| tem de estar perto de 1 g.
+    float an = sqrtf(ax * ax + ay * ay + az * az);
+    if (an < 0.5f || an > 1.8f) return false;
 
     gx = gyroSignX * (int16_t)(g[0] << 8 | g[1]) / GYRO_LSB - _gox;
     gy = gyroSignY * (int16_t)(g[2] << 8 | g[3]) / GYRO_LSB - _goy;
