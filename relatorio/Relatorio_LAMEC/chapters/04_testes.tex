@@ -35,13 +35,13 @@ SRV-02 & RF6 & Referência acima do limite (por exemplo, \SI{60}{\degree}) & Sat
 \toprule
 ID & Req. & Procedimento e entrada & Critério & Resultado\\\midrule
 COM-01 & RF2, RNF8 & Ligar a partir de um iPhone, na Bluefy, e enviar referências no modo de seguimento & Ligação estabelecida e referências recebidas & Aprovado\\
-COM-02 & RNF8 & Repetir COM-01 com um telemóvel Android, no Chrome & Idem & Não executado: só foi ensaiado em iOS\\
+COM-02 & RNF8 & Repetir COM-01 com um telemóvel Android, no Chrome & Idem & Aprovado\\
 COM-03 & RNF4 & Envio contínuo em seguimento; contar as mensagens recebidas & $\geq\SI{15}{\hertz}$ & Por projeto: a página envia a cada \SI{66}{\milli\second}; não medido\\
 COM-04 & RF7, RNF5 & Telemóvel inclinado em seguimento; fechar a página & Plataforma regressa ao nível & Aprovado: regressou a \SI{0}{\degree}; tempo não cronometrado (\textit{timeout} de \SI{1}{\second})\\
 CTL-01 & RNF2 & Modo de nivelamento, base parada, telemetria durante \SI{10}{\second} & $|e|<\SI{2}{\degree}$ & Aprovado: $|e|\leq\SI{0.3}{\degree}$\\
 CTL-02 & RF3 & Modo de seguimento; telemóvel parado inclinado; comparar telemóvel e plataforma & $|e|<\SI{2}{\degree}$ & Aprovado: $|e|\leq\SI{0.4}{\degree}$\\
 CTL-03 & RF4 & Modo de nivelamento; inclinar a base calçando um lado da caixa & $|e|<\SI{2}{\degree}$ após estabilizar & Aprovado: $|e|\leq\SI{1}{\degree}$\\
-CTL-04 & RF5, RF9 & Sequência ligar, seguir, nivelar e parar & Cor do \acrshort{led} igual à da tabela~\ref{tab:leds} em cada estado & Por projeto: verificado no código\\
+CTL-04 & RF5, RF9 & Sequência ligar, seguir, nivelar e parar & Cor do \acrshort{led} igual à da tabela~\ref{tab:leds} em cada estado & Aprovado: cores corretas em todos os estados\\
 CTL-05 & RF3 & Referência de \SI{20}{\degree} em \textit{pitch}, no modo de nivelamento & $|e|<\SI{1}{\degree}$ & Antes, com $k_{\text{ff}}=0$: \SI{18}{\degree} medidos. Depois, com $k_{\text{ff}}=1$: \SI{19.8}{\degree}. Aprovado\\
 \bottomrule
 \end{tabularx}
@@ -78,7 +78,7 @@ Os ensaios revelaram três problemas, que foram corrigidos:
 \item \textbf{Falha da \acrshort{imu} não detetada (SEG-04).} Com o fio SDA desligado, o barramento \acrshort{i2c} não assinalava erro e o acelerómetro passava a ler cerca de \SI{0}{g}; o ângulo calculado ficava perto de zero e o controlo continuava. Acrescentou-se ao \textit{driver} uma verificação do módulo da aceleração, e a falha passou a ser detetada: o relé abre e o \acrshort{led} pisca a vermelho.
 \end{itemize}
 
-A alimentação mostrou-se adequada: a tensão manteve-se nos \SI{5}{\volt} com os dois eixos em movimento e a placa nunca reiniciou (ALIM-01 e ALIM-02), o que confirma o dimensionamento da secção~\ref{sec:esquema}. A perda de ligação levou a plataforma ao nível, como previsto (COM-04), mas o tempo não foi cronometrado; o valor de \SI{1}{\second} vem do \textit{timeout} do firmware. Ficaram por executar o ensaio em Android (COM-02) e a medição da corrente dos servos (ALIM-03), e o corte acima de \SI{55}{\degree} (SEG-03) não pode ser provocado porque a referência está limitada a \SI{45}{\degree}.
+A alimentação mostrou-se adequada: a tensão manteve-se nos \SI{5}{\volt} com os dois eixos em movimento e a placa nunca reiniciou (ALIM-01 e ALIM-02), o que confirma o dimensionamento da secção~\ref{sec:esquema}. A perda de ligação levou a plataforma ao nível, como previsto (COM-04), mas o tempo não foi cronometrado; o valor de \SI{1}{\second} vem do \textit{timeout} do firmware. A página funcionou tanto no iPhone, na Bluefy, como num telemóvel Android (COM-01 e COM-02). Ficou por executar a medição da corrente dos servos (ALIM-03), e o corte acima de \SI{55}{\degree} (SEG-03) não pode ser provocado porque a referência está limitada a \SI{45}{\degree}.
 
 \section{Verificação dos requisitos}
 A tabela~\ref{tab:verificacao} resume o estado de cada requisito. \enquote{Por projeto} indica que o requisito é garantido pela forma como o sistema foi implementado, verificada no código, sem medição.
@@ -90,14 +90,14 @@ A tabela~\ref{tab:verificacao} resume o estado de cada requisito. \enquote{Por p
 \toprule
 ID & Estado & Evidência\\\midrule
 RF1 & Cumprido & FUS-01: diferença de 0,4 e \SI{0.2}{\degree} face ao nível do telemóvel\\
-RF2 & Cumprido & COM-01: referências recebidas do iPhone\\
+RF2 & Cumprido & COM-01 e COM-02: referências recebidas do iPhone e do Android\\
 RF3 & Cumprido & CTL-02 e CTL-05: $|e|\leq\SI{0.4}{\degree}$\\
 RF4 & Cumprido & CTL-03: $|e|\leq\SI{1}{\degree}$ com a base inclinada\\
 RF5 & Por projeto & Referência suavizada e reinício do controlador na mudança de modo\\
 RF6 & Cumprido & IMU-02; zero e \textit{trim} gravados na \textit{flash}\\
 RF7 & Cumprido & COM-04: regresso ao nível com perda de ligação\\
 RF8 & Cumprido & SEG-02 e SEG-04: corte pelo relé\\
-RF9 & Por projeto & \acrshort{led} RGB com oito estados (CTL-04)\\
+RF9 & Cumprido & CTL-04: cor do \acrshort{led} correta em todos os estados\\
 RF10 & Cumprido & Telemetria a \SI{10}{\hertz}, usada em todos os ensaios\\
 RNF1 & Cumprido & SRV-01: $\pm\SI{45}{\degree}$ nos dois eixos\\
 RNF2 & Cumprido & CTL-01: $|e|\leq\SI{0.3}{\degree}$\\
@@ -106,7 +106,7 @@ RNF4 & Por projeto & COM-03: envio a cerca de \SI{15}{\hertz}; não medido no mi
 RNF5 & Por projeto & \textit{Timeout} de \SI{1}{\second}; regresso observado mas não cronometrado\\
 RNF6 & Cumprido & Controlo na NUCLEO, sem depender do telemóvel nem do PC\\
 RNF7 & Não cumprido & Alimentação por fonte externa, por opção; bateria como trabalho futuro\\
-RNF8 & Parcial & COM-02: ensaiado apenas em iOS\\
+RNF8 & Cumprido & COM-01 e COM-02: iOS e Android\\
 RNF9 & Cumprido & Estrutura impressa em 3D\\
 RNF10 & Parcial & SEG-05: zonas de rotação acessíveis (capítulo~\ref{ch:seguranca})\\
 RNF11 & Cumprido & ALIM-01: \SI{5}{\volt}\\
@@ -115,4 +115,4 @@ RNF11 & Cumprido & ALIM-01: \SI{5}{\volt}\\
 \label{tab:verificacao}
 \end{table}
 
-Dos 21 requisitos, 14 foram cumpridos e verificados em ensaio, 4 são garantidos por projeto, 2 foram cumpridos em parte e 1, a alimentação por bateria, não foi cumprido por opção. Os requisitos essenciais foram todos verificados em ensaio ou por projeto, com duas exceções cumpridas apenas em parte: a compatibilidade com Android (RNF8), que ficou por ensaiar, e a proteção das zonas de rotação (RNF10).
+Dos 21 requisitos, 16 foram cumpridos e verificados em ensaio, 3 são garantidos por projeto, 1 foi cumprido em parte e 1, a alimentação por bateria, não foi cumprido por opção. Os requisitos essenciais foram todos verificados em ensaio ou por projeto, com uma exceção cumprida apenas em parte: a proteção das zonas de rotação (RNF10).
